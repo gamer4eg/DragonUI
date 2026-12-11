@@ -1,0 +1,115 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- Conflict Detection module (loaded early) -->
+    <Script file="compatibility.lua"/>
+
+    <!-- Actionbar modules -->
+    <Script file="noop.lua"/>
+    <Script file="buttons.lua"/>
+    <Script file="rage_indicator.lua"/>
+    <Script file="cooldowns.lua"/>
+    <Script file="auracooldowns.lua"/>
+    <Script file="mainbars.lua"/>
+
+    <!-- Attack Bar (swing timer for main/off hand, ranged, and enemy) -->
+    <Script file="Attackbar.lua"/>
+
+    <!-- Action Bar Sub-modules (stance, vehicle, petbar, multicast) -->
+    <Include file="actionbars\actionbars.xml"/>
+
+    <!-- Micro Menu & Bag module -->
+    <Script file="micromenu.lua"/>
+
+    <!-- KeyBinding module -->
+    <Script file="keybinding.lua"/>
+
+    <!-- Key Press module (fire actions on key down instead of key release) -->
+    <Script file="keypress.lua"/>
+    <!-- Buffs, Minimap & Quest Tracker modules -->
+    <Script file="buff_frame.lua"/>
+    <Script file="auraborders.lua"/>
+    <Script file="minimap_collector.lua"/>
+    <Script file="minimap.lua"/>
+    <Script file="minimap_decorations.lua"/>
+    <Script file="questtracker.lua"/>   
+    <Script file="lootroll.lua"/>
+
+
+    <!-- UnitFrames -->
+    <Include file="unitframes\unitframes.xml"/>
+    <Script file="hp_low_alert.lua"/>
+
+    <!-- Cast Bar module -->
+    <Script file="castbar.lua"/>
+
+    <!-- Game Menu module -->
+    <Script file="gamemenu.lua"/>
+
+    <!-- Editor Mode module -->
+    <Script file="editor_mode.lua"/>
+
+    <!-- Extra Action Button movability widget -->
+    <Script file="extra_action_button.lua"/>
+
+    <!-- Garrison Ability & Talking Head movability widgets -->
+    <Script file="bonus_widgets.lua"/>
+
+    <!-- Player Primary Stat movability widget -->
+    <Script file="player_primary_stat.lua"/>
+
+    <!-- Dark Mode module -->
+    <Script file="darkmode.lua"/>
+
+    <!-- Tooltip Enhancement module -->
+    <Script file="tooltip.lua"/>
+
+    <Script file="..\data\npc_rare_ranks.lua"/>
+    <Script file="..\data\aura_durations.lua"/>
+
+    <!-- Item Quality Borders module -->
+    <Script file="itemquality.lua"/>
+
+    <!-- Item Level on gear icons -->
+    <Script file="itemlevel.lua"/>
+
+    <!-- Chat Mods module -->
+    <Script file="chatmods.lua"/>
+
+    <!-- Profile Sync module (AceComm-based profile sharing) -->
+    <Script file="profilesync.lua"/>
+
+    <!-- BNet Toast module (friend online/offline notifications) -->
+    <Script file="BNetToast.lua"/>
+
+    <!-- Bag Skin module -->
+    <Script file="bags_skin.lua"/>
+    
+    <!-- Bag item usability tint (shared by bagster and bags_skin; must load before both) -->
+    <Script file="bags_usability.lua"/>
+
+    <!-- Bagster bag replacement module -->
+    <Include file="bagster\bagster.xml"/>
+
+    <!-- Bag Sort module (sort buttons for bags and bank) -->
+    <Script file="bagsort.lua"/>
+
+    <!-- memory usage -->
+    <Script file="memoryusage\AddonUsage.lua"/>
+    <Include file="memoryusage\AddonUsage.xml"/>
+
+    <!-- Transmog Collector (Ascension: auto-collect appearances on loot) -->
+    <Script file="transmog_collector.lua"/>
+
+    <!-- Level Up Enhance (animated level-up notification) -->
+    <Script file="levelupenhance.lua"/>
+    <!-- Alt Gold module (other characters' money on the bag coin tooltip) -->
+    <Script file="altmoney.lua"/>
+
+    <!-- Version Check module (cross-player version broadcast) -->
+    <Script file="versioncheck.lua"/>
+
+    <!-- Talent Inspector module (CoA talent tree viewer in inspect) -->
+    <Script file="inspector.lua"/>
+
+    <!-- Ascension WildCard Dice movability widget -->
+    <Script file="wildcarddice.lua"/>
+</Ui>

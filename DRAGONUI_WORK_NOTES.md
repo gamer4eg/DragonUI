@@ -44,7 +44,7 @@
 
 ## 2.1. Публикация на GitHub
 
-Репозиторий: <https://github.com/gamer4eg/DragonUI>
+Репозиторий: <https://github.com/gamer4eg/DragonUI> — **публичный**, по умолчанию ветка `main`.
 Клон для залива: `F:\С яблока\скрипты\Нейрослоп\My github\DragonUI`
 (remote `origin` = `https://github.com/gamer4eg/DragonUI.git`, ветка `main`, тегов нет).
 

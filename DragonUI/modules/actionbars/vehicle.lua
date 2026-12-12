@@ -45,6 +45,29 @@ local vehicleBarBackground = nil
 local vehiclebar = nil
 local vehicleExitButton = nil
 
+-- Leaving a vehicle is a protected action: a plain addon OnClick is refused, and
+-- clicking Blizzard's leave button fails when that button is hidden (passenger
+-- seat, druid travel form) or tainted by our reparenting. A secure macro button
+-- runs /leavevehicle in secure code, which works for every vehicle type.
+-- /cancelform covers the druid travel form, where the player IS the vehicle.
+local EXIT_MACRO = '/leavevehicle\n/cancelform'
+local exitProxy = nil
+
+-- Always-shown, invisible secure button. Blizzard's leave button is tainted by
+-- our reparenting, so its click is routed here instead of calling VehicleExit().
+local function GetExitProxy()
+    if exitProxy then return exitProxy end
+    exitProxy = CreateFrame('Button', 'DragonUI_VehicleExitProxy', UIParent, 'SecureActionButtonTemplate')
+    exitProxy:SetSize(1, 1)
+    exitProxy:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', -100, -100)
+    exitProxy:SetAlpha(0)
+    exitProxy:RegisterForClicks('AnyUp')
+    exitProxy:SetAttribute('type', 'macro')
+    exitProxy:SetAttribute('macrotext', EXIT_MACRO)
+    exitProxy:Show()
+    return exitProxy
+end
+
 -- ============================================================================
 -- CONFIGURATION
 -- ============================================================================
@@ -288,21 +311,12 @@ local function ConfigureVehicleExitClick()
     if not vehicleExitButton or InCombatLockdown() then return end
 
     -- Leaving a vehicle is a protected action: a plain addon OnClick is tainted
-    -- and silently refused. SecureActionButtonTemplate performs the click from
-    -- secure code by clicking Blizzard's own leave button, which calls
-    -- VehicleExit() inside Blizzard's secure UI.
-    local leaveButton = _G.MainMenuBarVehicleLeaveButton
-    if leaveButton then
-        vehicleExitButton:SetScript('OnClick', nil)
-        vehicleExitButton:SetAttribute('type', 'click')
-        vehicleExitButton:SetAttribute('clickbutton', leaveButton)
-    else
-        vehicleExitButton:SetAttribute('type', nil)
-        vehicleExitButton:SetAttribute('clickbutton', nil)
-        vehicleExitButton:SetScript('OnClick', function()
-            VehicleExit()
-        end)
-    end
+    -- and silently refused. A secure macro runs /leavevehicle in secure code, so
+    -- it does not depend on Blizzard's leave button being shown or untainted.
+    vehicleExitButton:SetScript('OnClick', nil)
+    vehicleExitButton:SetAttribute('clickbutton', nil)
+    vehicleExitButton:SetAttribute('type', 'macro')
+    vehicleExitButton:SetAttribute('macrotext', EXIT_MACRO)
 end
 
 local function CreateVehicleExitButton()
@@ -511,7 +525,11 @@ local function vehiclebar_power_setup()
     VehicleMenuBarLeaveButton:GetHighlightTexture():SetBlendMode('ADD')
 
     if not VehicleMenuBarLeaveButton.DragonUIClickHooked then
-        VehicleMenuBarLeaveButton:HookScript('OnClick', VehicleExit)
+        -- Our reparenting taints Blizzard's OnClick, so VehicleExit() from addon
+        -- code is refused. Route the click through the secure proxy instead.
+        VehicleMenuBarLeaveButton:HookScript('OnClick', function()
+            GetExitProxy():Click()
+        end)
         VehicleMenuBarLeaveButton.DragonUIClickHooked = true
     end
 

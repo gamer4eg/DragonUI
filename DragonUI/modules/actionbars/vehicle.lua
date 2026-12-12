@@ -642,22 +642,42 @@ end
 -- Exposed so the slide handler (declared earlier) can skin the art before the transition starts.
 VehicleModule.ApplyArtLayout = vehiclebar_layout_setup
 
+local VEHICLE_BTN_SIZE = 52
+local VEHICLE_BTN_GAP = 6
+
+-- A slot counts as used when its icon is shown. Empty vehicle slots are
+-- faded out by HideEmptyVehicleButtons, so they must not take space.
+local function VehicleButtonHasIcon(button)
+    local icon = _G[button:GetName() .. 'Icon']
+    return icon and icon:IsShown()
+end
+
+-- Place the leave button right after the last used action button, so it
+-- always sits next to the buttons instead of at a fixed art offset.
+local function PositionVehicleLeaveButton(lastButton)
+    if not (config.additional and config.additional.vehicle and config.additional.vehicle.artstyle) then
+        return
+    end
+    local leave = _G.VehicleMenuBarLeaveButton or _G.MainMenuBarVehicleLeaveButton
+    if not leave or not lastButton then return end
+    leave:ClearAllPoints()
+    leave:SetPoint('LEFT', lastButton, 'RIGHT', VEHICLE_BTN_GAP + 10, 4)
+end
+
 local function vehiclebutton_position()
     if not vehiclebar then return end
     if InCombatLockdown() then return end
 
-    -- Center vehicle buttons within the visible action area of the vehicle art.
+    -- Center the used vehicle buttons within the action area of the art.
     -- The art frame is 800px wide, but the usable area differs between organic
     -- and mechanical vehicles:
     --   Organic: symmetric endcaps, buttons shifted ~48px left of center
     --   Mechanical: pitch controls on the left add ~40px, shift buttons right
-    local btnSize = 52
-    local btnGap = 6
+    local btnSize = VEHICLE_BTN_SIZE
+    local btnGap = VEHICLE_BTN_GAP
     local numButtons = (VEHICLE_MAX_ACTIONBUTTONS or 6)
-    local totalWidth = numButtons * btnSize + (numButtons - 1) * btnGap
-    local artOffset = IsVehicleAimAngleAdjustable() and -20 or -48
-    local startOffset = -(totalWidth / 2) + artOffset
 
+    local used = {}
     for index = 1, numButtons do
         local button = GetVehicleButton(index)
         if button then
@@ -673,16 +693,34 @@ local function vehiclebutton_position()
                 if ActionButton_Update then pcall(ActionButton_Update, button) end
             end
             button:Show()
-            if index == 1 then
-                button:SetPoint('BOTTOMLEFT', vehiclebar, 'BOTTOM', startOffset, 21)
-            else
-                local previous = GetVehicleButton(index-1)
-                if previous then
-                    button:SetPoint('LEFT', previous, 'RIGHT', btnGap, 0)
-                end
+            if VehicleButtonHasIcon(button) then
+                used[#used + 1] = button
             end
         end
     end
+
+    -- Before the icons arrive every slot looks empty; fall back to all of them.
+    if #used == 0 then
+        for index = 1, numButtons do
+            local button = GetVehicleButton(index)
+            if button then used[#used + 1] = button end
+        end
+    end
+    if #used == 0 then return end
+
+    local totalWidth = #used * btnSize + (#used - 1) * btnGap
+    local artOffset = IsVehicleAimAngleAdjustable() and -20 or -48
+    local startOffset = -(totalWidth / 2) + artOffset
+
+    for i, button in ipairs(used) do
+        if i == 1 then
+            button:SetPoint('BOTTOMLEFT', vehiclebar, 'BOTTOM', startOffset, 21)
+        else
+            button:SetPoint('LEFT', used[i - 1], 'RIGHT', btnGap, 0)
+        end
+    end
+
+    PositionVehicleLeaveButton(used[#used])
 end
 
 -- Hide vehicle buttons that have no action assigned (empty slots).
@@ -726,6 +764,10 @@ local function HideEmptyVehicleButtons()
             if not inCombat then
                 button:EnableMouse(false)
             end
+        end
+        -- Empty slots no longer take space, so re-center the used buttons.
+        if not inCombat then
+            pcall(vehiclebutton_position)
         end
     end
 end

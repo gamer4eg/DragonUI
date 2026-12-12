@@ -1563,18 +1563,18 @@ local function CreateArtifactBar()
     f.Background:SetTexture(addon._dir .. "XP\\Background")
     f.Background:SetTexCoord(0, 0.55517578, 0, 1)
 
+    -- Same build-up as the XP bar: art fill texture, border, hover text.
     f.Bar = CreateFrame("StatusBar", nil, f)
-    f.Bar:SetAllPoints()
+    f.Bar:SetPoint("TOPLEFT", 0, 0)
+    f.Bar:SetPoint("BOTTOMRIGHT", 0, 0)
     f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
-    -- XP\Main is a dark purple shine, so a gold tint over it turns muddy.
-    -- A plain white fill takes the gold color cleanly.
-    f.Bar.Texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
     f.Bar.Texture:SetAllPoints()
-    -- Blizzard's artifact power fill is gold (same atlas as the azerite bar).
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
-    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
     f.Bar:SetStatusBarTexture(f.Bar.Texture)
     f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
+    -- Same texture as the XP bar, tinted to the gold artifact color.
+    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar:SetStatusBarColor(1, 1, 1, 1)
     f.Bar:SetFrameLevel(4)
     f.Bar:EnableMouse(true)
 
@@ -1698,11 +1698,17 @@ UpdateArtifactBar = function()
         f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 120)
     end
 
+    -- Same fill handling as the XP bar: re-apply the art texture each update
+    -- (StatusBar resets it), then nudge the fill so it redraws.
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
+    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar:SetStatusBarColor(1, 1, 1, 1)
     f.Bar:SetMinMaxValues(0, xpForNext)
     f.Bar:SetValue(xp)
-    -- Re-apply the gold fill: StatusBar updates can reset the texture tint.
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
-    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar.Texture:SetTexCoord(0, 1, 0, 1)
+    local vmin = f.Bar:GetMinMaxValues()
+    f.Bar:SetValue(vmin)
+    f.Bar:SetValue(xp)
     local pct = math.floor(100 * xp / xpForNext)
     local b = _G.BreakUpLargeNumbers
     local xpText = b and b(xp) or tostring(xp)

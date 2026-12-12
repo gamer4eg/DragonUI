@@ -49,8 +49,7 @@ local vehicleExitButton = nil
 -- clicking Blizzard's leave button fails when that button is hidden (passenger
 -- seat, druid travel form) or tainted by our reparenting. A secure macro button
 -- runs /leavevehicle in secure code, which works for every vehicle type.
--- /cancelform covers the druid travel form, where the player IS the vehicle.
-local EXIT_MACRO = '/leavevehicle\n/cancelform'
+local EXIT_MACRO = '/leavevehicle'
 local exitProxy = nil
 
 -- Always-shown, invisible secure button. Blizzard's leave button is tainted by

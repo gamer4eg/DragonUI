@@ -1588,17 +1588,19 @@ local function CreateArtifactBar()
     f.Text:SetPoint("CENTER", 0, 1)
     f.Text:SetTextColor(1, 1, 1, 1)
 
-    -- Glow: level-up pulse.
+    -- Glow: level-up pulse. Uses the bar art itself, so the glow keeps the
+    -- bar's rounded shape and never shows outside it.
     f.Glow = f.Bar:CreateTexture(nil, "OVERLAY", nil, 3)
-    f.Glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.Glow:SetTexture(addon._dir .. "XP\\Artifact")
     f.Glow:SetAllPoints(f.Bar)
     f.Glow:SetVertexColor(1.0, 0.95, 0.62, 1)
     f.Glow:SetBlendMode("ADD")
     f.Glow:SetAlpha(0)
 
-    -- Pulse: slow breathing glow while a point can be spent.
+    -- Pulse: slow breathing glow while a point can be spent. Same art, so the
+    -- breathing stays inside the bar.
     f.Pulse = f.Bar:CreateTexture(nil, "OVERLAY", nil, 2)
-    f.Pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.Pulse:SetTexture(addon._dir .. "XP\\Artifact")
     f.Pulse:SetAllPoints(f.Bar)
     f.Pulse:SetVertexColor(1.0, 0.88, 0.36, 1)
     f.Pulse:SetBlendMode("ADD")
@@ -1608,7 +1610,7 @@ local function CreateArtifactBar()
         if not self._attention then return end
         self._pulseT = (self._pulseT or 0) + elapsed
         -- Strong, clearly visible breathing while a trait point is unspent.
-        self.Pulse:SetAlpha(0.32 + 0.52 * (0.5 + 0.5 * math.sin(self._pulseT * 3)))
+        self.Pulse:SetAlpha(0.18 + 0.34 * (0.5 + 0.5 * math.sin(self._pulseT * 3)))
     end)
 
     f.Bar:SetScript("OnEnter", function(self)

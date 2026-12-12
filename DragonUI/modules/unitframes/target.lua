@@ -532,6 +532,16 @@ local api = UF.TargetStyle.Create({
             -- (SetAllPoints on show, size resets), so the glow jumped and grew.
             -- We draw our own copy on a frame above the border art, keep the
             -- Blizzard texture invisible, and decide visibility from threat.
+            --
+            -- The art (512x256, 2x) is one piece: a straight part that wraps
+            -- the name plate and the bars, and a disc that wraps the portrait.
+            -- It is drawn white, so it needs a red vertex color, like the
+            -- retail flash which is tinted red by Blizzard.
+            local GLOW_ALPHA = 0.75
+            local BAND_COORDS = { 0, 248/512, 0, 113/256 }      -- name plate + bars
+            local DISC_COORDS = { 239/512, 375/512, 0, 125/256 } -- portrait disc
+            local DISC_SIZE = 72
+
             local function EnsureThreatGlow()
                 if TargetFrame.DragonUI_ThreatGlow then
                     return TargetFrame.DragonUI_ThreatGlow, TargetFrame.DragonUI_ThreatCircle
@@ -543,14 +553,20 @@ local api = UF.TargetStyle.Create({
                 holder:SetFrameLevel((TargetFrame:GetFrameLevel() or 1) + 2)
 
                 local mirror = holder:CreateTexture("DragonUI_TargetThreatGlow", "OVERLAY", nil, 5)
+                mirror:SetTexture(ctx.TEXTURES.THREAT)
+                mirror:SetTexCoord(unpack(BAND_COORDS))
+                mirror:SetVertexColor(1, 0, 0, 1)
                 mirror:SetBlendMode("ADD")
-                mirror:SetAlpha(0.7)
+                mirror:SetAlpha(GLOW_ALPHA)
                 mirror:Hide()
 
                 local circle = holder:CreateTexture("DragonUI_TargetThreatCircle", "OVERLAY", nil, 5)
+                circle:SetTexture(ctx.TEXTURES.THREAT)
+                circle:SetTexCoord(unpack(DISC_COORDS))
+                circle:SetVertexColor(1, 0, 0, 1)
                 circle:SetBlendMode("ADD")
-                circle:SetAlpha(0.7)
-                circle:SetSize(60, 60)
+                circle:SetAlpha(GLOW_ALPHA)
+                circle:SetSize(DISC_SIZE, DISC_SIZE)
                 circle:Hide()
 
                 TargetFrame.DragonUI_ThreatGlow = mirror
@@ -565,26 +581,24 @@ local api = UF.TargetStyle.Create({
                 local nameBg = _G.TargetFrameNameBackground
                 local manaBar = _G.TargetFrameManaBar
 
-                -- The art is one ring: a straight part for the bars and a
-                -- circle for the portrait. The straight part follows the name
-                -- plate, so a two-line name stays inside the glow.
-                mirror:SetTexture(ctx.TEXTURES.THREAT)
-                mirror:SetTexCoord(0, 248/512, 0, 134/256)
+                -- The straight part follows the name plate (so a two-line name
+                -- stays inside the glow) and ends at the power bar.
                 mirror:ClearAllPoints()
                 if nameBg and manaBar then
-                    mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", -2, 2)
-                    mirror:SetPoint("BOTTOMRIGHT", manaBar, "BOTTOMRIGHT", -7.5, -2)
+                    mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", 0, 1)
+                    mirror:SetPoint("BOTTOMRIGHT", manaBar, "BOTTOMRIGHT", -2, -2)
                 elseif portrait then
-                    mirror:SetPoint("TOPLEFT", portrait, "TOPLEFT", -126, 2)
-                    mirror:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", -1, -2)
+                    mirror:SetPoint("TOPLEFT", portrait, "TOPLEFT", -124, 1)
+                    mirror:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", -2, -2)
                 else
                     mirror:SetSize(188, 67)
                     mirror:SetPoint("CENTER", TargetFrame, "CENTER", 0, 0)
                 end
 
-                circle:SetTexture(ctx.TEXTURES.THREAT)
-                circle:SetTexCoord(248/512, 376/512, 0, 134/256)
+                -- The disc sits on the portrait: its hole is smaller than the
+                -- portrait, so the portrait covers the middle of the glow.
                 circle:ClearAllPoints()
+                circle:SetSize(DISC_SIZE, DISC_SIZE)
                 circle:SetPoint("CENTER", portrait or TargetFrame, "CENTER", 0, -1)
             end
 

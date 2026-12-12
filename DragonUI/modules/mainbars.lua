@@ -1692,10 +1692,11 @@ UpdateArtifactBar = function()
 
     f:ClearAllPoints()
     if addon.ActionBarFrames and addon.ActionBarFrames.xpbar then
-        -- Takes the XP bar's place and follows it when the user moves it.
-        f:SetPoint("CENTER", addon.ActionBarFrames.xpbar, "CENTER", 0, 0)
+        -- Takes the XP bar's slot: bottom-aligned with the XP frame, so it
+        -- never drops into the rep bar slot.
+        f:SetPoint("BOTTOM", addon.ActionBarFrames.xpbar, "BOTTOM", 0, 0)
     else
-        f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 120)
+        f:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 7)
     end
 
     -- Same fill handling as the XP bar: re-apply the art texture each update
@@ -2478,7 +2479,7 @@ local function ApplyActionBarPositions()
         local xpCfg = GetXpRepConfig() or {}
         dfArtBar:SetScale(xpCfg.expbar_scale or 1.0)
         dfArtBar:ClearAllPoints()
-        dfArtBar:SetPoint("CENTER", addon.ActionBarFrames.xpbar, "CENTER", 0, 0)
+        dfArtBar:SetPoint("BOTTOM", addon.ActionBarFrames.xpbar, "BOTTOM", 0, 0)
     end
 end
 

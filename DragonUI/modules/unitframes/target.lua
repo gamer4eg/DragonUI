@@ -589,8 +589,11 @@ local api = UF.TargetStyle.Create({
                 mirror:ClearAllPoints()
                 if nameBg and manaBar and portrait then
                     mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", 0, 1)
-                    -- Stop at the portrait: the art continues into the disc.
-                    mirror:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMLEFT", -1, -1)
+                    -- Bottom follows the power bar (the portrait reaches lower
+                    -- than the frame, so anchoring to it made the glow hang).
+                    mirror:SetPoint("BOTTOM", manaBar, "BOTTOM", 0, -2)
+                    -- Right edge stops at the portrait: the art continues into the disc.
+                    mirror:SetPoint("RIGHT", portrait, "LEFT", -1, 0)
                 elseif nameBg and manaBar then
                     mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", 0, 1)
                     mirror:SetPoint("BOTTOMRIGHT", manaBar, "BOTTOMRIGHT", -2, -2)

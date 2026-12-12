@@ -1568,12 +1568,12 @@ local function CreateArtifactBar()
     f.Bar:SetPoint("TOPLEFT", 0, 0)
     f.Bar:SetPoint("BOTTOMRIGHT", 0, 0)
     f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
-    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
+    -- Same art as the XP bar fill, made as its own gold file.
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
     f.Bar.Texture:SetAllPoints()
     f.Bar:SetStatusBarTexture(f.Bar.Texture)
     f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
-    -- Same texture as the XP bar, tinted to the gold artifact color.
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
     f.Bar:SetStatusBarColor(1, 1, 1, 1)
     f.Bar:SetFrameLevel(4)
     f.Bar:EnableMouse(true)
@@ -1700,8 +1700,8 @@ UpdateArtifactBar = function()
 
     -- Same fill handling as the XP bar: re-apply the art texture each update
     -- (StatusBar resets it), then nudge the fill so it redraws.
-    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
+    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
     f.Bar:SetStatusBarColor(1, 1, 1, 1)
     f.Bar:SetMinMaxValues(0, xpForNext)
     f.Bar:SetValue(xp)

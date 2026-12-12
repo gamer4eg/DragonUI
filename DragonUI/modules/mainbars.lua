@@ -539,6 +539,8 @@ local defaultBottomPositions = {
 }
 local dfXpBar = nil   -- custom XP bar frame
 local dfRepBar = nil  -- custom Rep bar frame
+-- Assigned further down; declared here because the bar visibility helpers run first.
+local IsArtifactBarVisible
 local pUiMainBar, pUiMainBarArt, UpdateGryphonStyle, xpRepEventFrame, mainbarsEventFrame
 local ReputationWatchStatusBar = _G.ReputationWatchStatusBar or (_G.ReputationWatchBar and _G.ReputationWatchBar.StatusBar)
 local ReputationWatchStatusBarText = _G.ReputationWatchStatusBarText or (_G.ReputationWatchBar and _G.ReputationWatchBar.OverlayFrame and _G.ReputationWatchBar.OverlayFrame.Text)
@@ -1037,7 +1039,9 @@ local function IsRepBarVisible()
 end
 
 local function AreBothXpRepBarsVisible()
-    if not IsXpBarVisible() then return false end
+    -- The artifact bar stands in for the XP bar, so it counts as the first bar.
+    local firstBar = IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())
+    if not firstBar then return false end
     return IsRepBarVisible()
 end
 
@@ -2321,7 +2325,7 @@ end
 -- True when the artifact power bar stands in for the XP bar (level cap plus a
 -- non-maxed equipped artifact). The rep bar must stay in its own slot then,
 -- otherwise it lands on top of the artifact bar.
-local function IsArtifactBarVisible()
+IsArtifactBarVisible = function()
     local level = UnitLevel("player") or 0
     local maxLevel = _G.MAX_PLAYER_LEVEL or 110
     if level < maxLevel then return false end
@@ -2395,8 +2399,9 @@ local function ApplyActionBarPositions()
         name = "repbar",
         frame = addon.ActionBarFrames.repbar,
         config = widgets.repbar,
-        -- When XP bar is hidden (max level, etc.), default to XP bar's slot (Y=7)
-        default = {"BOTTOM", 0, IsXpBarVisible() and 23 or 7}
+        -- When the XP bar is hidden (max level, etc.) the rep bar drops into its
+        -- slot (Y=7), unless the artifact bar holds that slot: then it stays above.
+        default = {"BOTTOM", 0, (IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())) and 23 or 7}
     }}
 
     -- Frames that should receive the dual-bar vertical offset

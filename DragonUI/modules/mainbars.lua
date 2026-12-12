@@ -1555,7 +1555,9 @@ local function CreateArtifactBar()
 
     local f = CreateFrame("Frame", "DragonUI_DFArtifactBar", UIParent)
     f:SetFrameStrata("MEDIUM")
-    f:SetFrameLevel(2)
+    -- High level: the bar must stay above the XP and rep bars, which share
+    -- the same lower slots.
+    f:SetFrameLevel(20)
 
     f.Background = f:CreateTexture(nil, "BACKGROUND")
     f.Background:SetAllPoints()
@@ -1564,14 +1566,19 @@ local function CreateArtifactBar()
 
     f.Bar = CreateFrame("StatusBar", nil, f)
     f.Bar:SetAllPoints()
-    f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
-    -- Same art as the XP bar fill, recolored to the gold artifact power color.
-    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
-    f.Bar.Texture:SetAllPoints()
-    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
-    f.Bar:SetStatusBarColor(1, 1, 1, 1)
-    f.Bar:SetStatusBarTexture(f.Bar.Texture)
-    f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
+    -- Solid gold base: this is what shows if the art texture fails to load
+    -- (the default status bar texture is green).
+    f.Bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    f.Bar:SetStatusBarColor(1, 0.84, 0.30, 1)
+    -- Same shine as the XP bar fill, recolored to the gold artifact color.
+    -- Clipped by the bar value in UpdateArtifactBar.
+    f.Fill = f.Bar:CreateTexture(nil, "ARTWORK", nil, 1)
+    f.Fill:SetTexture(addon._dir .. "XP\\Artifact")
+    f.Fill:SetTexCoord(0, 1, 0, 1)
+    f.Fill:SetVertexColor(1, 1, 1, 1)
+    f.Fill:SetPoint("TOPLEFT", f.Bar, "TOPLEFT", 0, 0)
+    f.Fill:SetPoint("BOTTOMLEFT", f.Bar, "BOTTOMLEFT", 0, 0)
+    f.Fill:SetWidth(1)
     f.Bar:SetFrameLevel(4)
     f.Bar:EnableMouse(true)
 
@@ -1697,10 +1704,14 @@ UpdateArtifactBar = function()
 
     f.Bar:SetMinMaxValues(0, xpForNext)
     f.Bar:SetValue(xp)
-    -- Re-apply the fill: StatusBar updates can reset the texture and its tint.
-    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
-    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
-    f.Bar:SetStatusBarColor(1, 1, 1, 1)
+    -- Re-apply the gold base: StatusBar updates can reset its texture and tint.
+    f.Bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    f.Bar:SetStatusBarColor(1, 0.84, 0.30, 1)
+    -- Shine covers only the filled part of the bar.
+    local frac = xp / xpForNext
+    if frac < 0 then frac = 0 elseif frac > 1 then frac = 1 end
+    f.Fill:SetWidth(math.max(1, barW * frac))
+    f.Fill:SetTexCoord(0, frac, 0, 1)
     local pct = math.floor(100 * xp / xpForNext)
     local b = _G.BreakUpLargeNumbers
     local xpText = b and b(xp) or tostring(xp)

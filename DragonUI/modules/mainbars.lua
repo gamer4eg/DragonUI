@@ -2409,6 +2409,16 @@ local function ApplyActionBarPositions()
         default = {"BOTTOM", 0, (IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())) and 23 or 7}
     }}
 
+    -- The rep bar can be saved in the XP slot: it was auto-dropped there while
+    -- the XP bar was hidden. With a first bar back in that slot (XP or
+    -- artifact) the rep bar must show one step higher, or it covers it.
+    local repSlotY = nil
+    local firstBarVisible = IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())
+    if firstBarVisible and widgets.repbar and widgets.repbar.posY
+       and math.abs(widgets.repbar.posY - defaultBottomPositions.xpbar.posY) <= 3 then
+        repSlotY = defaultBottomPositions.repbar.posY
+    end
+
     -- Frames that should receive the dual-bar vertical offset
     local dualBarOffsetFrames = {
         mainbar = true,  -- already handled above, but listed for clarity
@@ -2442,13 +2452,13 @@ local function ApplyActionBarPositions()
 
             if barData.frame and barData.config and barData.config.anchor then
                 local config = barData.config
-                local finalY = xpHiddenRepOverrideY or config.posY
+                local finalY = xpHiddenRepOverrideY or repSlotY or config.posY
                 barData.frame:ClearAllPoints()
                 barData.frame:SetPoint(config.anchor, config.posX, finalY + extraY)
             elseif barData.frame then
                 -- Apply default position
                 local default = barData.default
-                local finalY = xpHiddenRepOverrideY or default[3]
+                local finalY = xpHiddenRepOverrideY or repSlotY or default[3]
                 barData.frame:ClearAllPoints()
                 barData.frame:SetPoint(default[1], UIParent, default[1], default[2], finalY + extraY)
             end
@@ -3012,6 +3022,12 @@ local function InitializeMainbars()
         if anchor ~= "BOTTOM" then return false end
         -- X must match within ±1
         if math.abs(savedX - known.posX) > 1 then return false end
+        -- A rep bar saved in the XP slot was auto-dropped there while the XP
+        -- bar was hidden. That is not a user placement.
+        if widgetName == "repbar"
+           and math.abs(savedY - defaultBottomPositions.xpbar.posY) <= 3 then
+            return true
+        end
         -- Y must match base position OR base + dual-bar offset (±2 tolerance)
         if math.abs(savedY - known.posY) <= 2 then return true end
         -- Check against base + max possible offset (bar height + 2px gap)

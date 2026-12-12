@@ -537,7 +537,10 @@ local api = UF.TargetStyle.Create({
             -- the name plate and the bars, and a disc that wraps the portrait.
             -- It is drawn white, so it needs a red vertex color, like the
             -- retail flash which is tinted red by Blizzard.
-            local GLOW_ALPHA = 0.7
+            -- The plate under the band is red as well, so the band stays a bit
+            -- softer than the portrait ring to keep its texture visible.
+            local BAND_ALPHA = 0.55
+            local DISC_ALPHA = 0.7
             local BAND_COORDS = { 0, 248/512, 0, 113/256 }      -- name plate + bars
             local DISC_COORDS = { 239/512, 375/512, 0, 125/256 } -- portrait disc
             local DISC_SIZE = 64
@@ -557,7 +560,7 @@ local api = UF.TargetStyle.Create({
                 mirror:SetTexCoord(unpack(BAND_COORDS))
                 mirror:SetVertexColor(1, 0, 0, 1)
                 mirror:SetBlendMode("ADD")
-                mirror:SetAlpha(GLOW_ALPHA)
+                mirror:SetAlpha(BAND_ALPHA)
                 mirror:Hide()
 
                 local circle = holder:CreateTexture("DragonUI_TargetThreatCircle", "OVERLAY", nil, 5)
@@ -565,7 +568,7 @@ local api = UF.TargetStyle.Create({
                 circle:SetTexCoord(unpack(DISC_COORDS))
                 circle:SetVertexColor(1, 0, 0, 1)
                 circle:SetBlendMode("ADD")
-                circle:SetAlpha(GLOW_ALPHA)
+                circle:SetAlpha(DISC_ALPHA)
                 circle:SetSize(DISC_SIZE, DISC_SIZE)
                 circle:Hide()
 

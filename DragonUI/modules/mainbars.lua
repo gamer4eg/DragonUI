@@ -1566,7 +1566,9 @@ local function CreateArtifactBar()
     f.Bar = CreateFrame("StatusBar", nil, f)
     f.Bar:SetAllPoints()
     f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
-    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
+    -- XP\\Main is a dark purple shine, so a gold tint over it turns muddy.
+    -- A plain white fill takes the gold color cleanly.
+    f.Bar.Texture:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.Bar.Texture:SetAllPoints()
     -- Blizzard's artifact power fill is gold (same atlas as the azerite bar).
     f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
@@ -1588,7 +1590,7 @@ local function CreateArtifactBar()
 
     -- Glow: level-up pulse.
     f.Glow = f.Bar:CreateTexture(nil, "OVERLAY", nil, 3)
-    f.Glow:SetTexture(addon._dir .. "XP\\Main")
+    f.Glow:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.Glow:SetAllPoints(f.Bar)
     f.Glow:SetVertexColor(1.0, 0.95, 0.62, 1)
     f.Glow:SetBlendMode("ADD")
@@ -1596,7 +1598,7 @@ local function CreateArtifactBar()
 
     -- Pulse: slow breathing glow while a point can be spent.
     f.Pulse = f.Bar:CreateTexture(nil, "OVERLAY", nil, 2)
-    f.Pulse:SetTexture(addon._dir .. "XP\\Main")
+    f.Pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
     f.Pulse:SetAllPoints(f.Bar)
     f.Pulse:SetVertexColor(1.0, 0.88, 0.36, 1)
     f.Pulse:SetBlendMode("ADD")

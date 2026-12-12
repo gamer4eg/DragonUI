@@ -1461,6 +1461,7 @@ end
 -- equipped artifact that still needs power.
 local dfArtBar = nil
 local UpdateArtifactBar
+local ART_BAR_R, ART_BAR_G, ART_BAR_B = 1.0, 0.84, 0.30
 
 local function GetArtifactXPInfo()
     local CA = _G.C_ArtifactUI
@@ -1568,7 +1569,8 @@ local function CreateArtifactBar()
     f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
     f.Bar.Texture:SetAllPoints()
     -- Blizzard's artifact power fill is gold (same atlas as the azerite bar).
-    f.Bar.Texture:SetVertexColor(1.0, 0.84, 0.30, 1)
+    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
     f.Bar:SetStatusBarTexture(f.Bar.Texture)
     f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
     f.Bar:SetFrameLevel(4)
@@ -1696,6 +1698,9 @@ UpdateArtifactBar = function()
 
     f.Bar:SetMinMaxValues(0, xpForNext)
     f.Bar:SetValue(xp)
+    -- Re-apply the gold fill: StatusBar updates can reset the texture tint.
+    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
     local pct = math.floor(100 * xp / xpForNext)
     local b = _G.BreakUpLargeNumbers
     local xpText = b and b(xp) or tostring(xp)

@@ -2418,14 +2418,20 @@ local function ApplyActionBarPositions()
         default = {"BOTTOM", 0, (IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())) and 23 or 7}
     }}
 
-    -- The rep bar can be saved in the XP slot: it was auto-dropped there while
-    -- the XP bar was hidden. With a first bar back in that slot (XP or
-    -- artifact) the rep bar must show one step higher, or it covers it.
+    -- The artifact bar takes the XP slot. The rep bar must then sit one step
+    -- higher, even if a saved position or an earlier layout put it in the XP
+    -- slot (both bars in one place: the rep bar covers the artifact bar).
     local repSlotY = nil
-    local firstBarVisible = IsXpBarVisible() or (IsArtifactBarVisible and IsArtifactBarVisible())
-    if firstBarVisible and widgets.repbar and widgets.repbar.posY
-       and math.abs(widgets.repbar.posY - defaultBottomPositions.xpbar.posY) <= 3 then
-        repSlotY = defaultBottomPositions.repbar.posY
+    local firstBarShown = IsXpBarVisible() or (dfArtBar and dfArtBar:IsShown())
+    if firstBarShown then
+        local repCfg = widgets.repbar
+        local repY = repCfg and repCfg.posY
+        local repAnchor = (repCfg and repCfg.anchor) or "BOTTOM"
+        local inXpSlot = (not repY) or math.abs(repY - defaultBottomPositions.xpbar.posY) <= 4
+        local atRepSlot = repY and math.abs(repY - defaultBottomPositions.repbar.posY) <= 4
+        if repAnchor == "BOTTOM" and (inXpSlot or atRepSlot) then
+            repSlotY = defaultBottomPositions.repbar.posY
+        end
     end
 
     -- Frames that should receive the dual-bar vertical offset

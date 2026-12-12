@@ -1461,7 +1461,6 @@ end
 -- equipped artifact that still needs power.
 local dfArtBar = nil
 local UpdateArtifactBar
-local ART_BAR_R, ART_BAR_G, ART_BAR_B = 1.0, 0.84, 0.30
 
 local function GetArtifactXPInfo()
     local CA = _G.C_ArtifactUI
@@ -1566,13 +1565,11 @@ local function CreateArtifactBar()
     f.Bar = CreateFrame("StatusBar", nil, f)
     f.Bar:SetAllPoints()
     f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
-    -- XP\\Main is a dark purple shine, so a gold tint over it turns muddy.
-    -- A plain white fill takes the gold color cleanly.
-    f.Bar.Texture:SetTexture("Interface\\Buttons\\WHITE8X8")
+    -- Same art as the XP bar fill, recolored to the gold artifact power color.
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
     f.Bar.Texture:SetAllPoints()
-    -- Blizzard's artifact power fill is gold (same atlas as the azerite bar).
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
-    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
+    f.Bar:SetStatusBarColor(1, 1, 1, 1)
     f.Bar:SetStatusBarTexture(f.Bar.Texture)
     f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
     f.Bar:SetFrameLevel(4)
@@ -1590,17 +1587,17 @@ local function CreateArtifactBar()
 
     -- Glow: level-up pulse.
     f.Glow = f.Bar:CreateTexture(nil, "OVERLAY", nil, 3)
-    f.Glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.Glow:SetTexture(addon._dir .. "XP\\Artifact")
     f.Glow:SetAllPoints(f.Bar)
-    f.Glow:SetVertexColor(1.0, 0.95, 0.62, 1)
+    f.Glow:SetVertexColor(1.0, 0.95, 0.72, 1)
     f.Glow:SetBlendMode("ADD")
     f.Glow:SetAlpha(0)
 
     -- Pulse: slow breathing glow while a point can be spent.
     f.Pulse = f.Bar:CreateTexture(nil, "OVERLAY", nil, 2)
-    f.Pulse:SetTexture("Interface\\Buttons\\WHITE8X8")
+    f.Pulse:SetTexture(addon._dir .. "XP\\Artifact")
     f.Pulse:SetAllPoints(f.Bar)
-    f.Pulse:SetVertexColor(1.0, 0.88, 0.36, 1)
+    f.Pulse:SetVertexColor(1.0, 0.9, 0.5, 1)
     f.Pulse:SetBlendMode("ADD")
     f.Pulse:SetAlpha(0)
 
@@ -1700,9 +1697,10 @@ UpdateArtifactBar = function()
 
     f.Bar:SetMinMaxValues(0, xpForNext)
     f.Bar:SetValue(xp)
-    -- Re-apply the gold fill: StatusBar updates can reset the texture tint.
-    f.Bar.Texture:SetVertexColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
-    f.Bar:SetStatusBarColor(ART_BAR_R, ART_BAR_G, ART_BAR_B, 1)
+    -- Re-apply the fill: StatusBar updates can reset the texture and its tint.
+    f.Bar.Texture:SetTexture(addon._dir .. "XP\\Artifact")
+    f.Bar.Texture:SetVertexColor(1, 1, 1, 1)
+    f.Bar:SetStatusBarColor(1, 1, 1, 1)
     local pct = math.floor(100 * xp / xpForNext)
     local b = _G.BreakUpLargeNumbers
     local xpText = b and b(xp) or tostring(xp)

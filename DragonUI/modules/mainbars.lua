@@ -1563,7 +1563,8 @@ local function CreateArtifactBar()
     f.Bar.Texture = f.Bar:CreateTexture(nil, "ARTWORK")
     f.Bar.Texture:SetTexture(addon._dir .. "XP\\Main")
     f.Bar.Texture:SetAllPoints()
-    f.Bar.Texture:SetVertexColor(1.0, 0.72, 0.18, 1)
+    -- Blizzard's artifact power fill is gold (same atlas as the azerite bar).
+    f.Bar.Texture:SetVertexColor(1.0, 0.84, 0.30, 1)
     f.Bar:SetStatusBarTexture(f.Bar.Texture)
     f.Bar.Texture:SetDrawLayer("ARTWORK", 1)
     f.Bar:SetFrameLevel(4)
@@ -1583,7 +1584,7 @@ local function CreateArtifactBar()
     f.Glow = f.Bar:CreateTexture(nil, "OVERLAY", nil, 3)
     f.Glow:SetTexture(addon._dir .. "XP\\Main")
     f.Glow:SetAllPoints(f.Bar)
-    f.Glow:SetVertexColor(1.0, 0.9, 0.5, 1)
+    f.Glow:SetVertexColor(1.0, 0.95, 0.62, 1)
     f.Glow:SetBlendMode("ADD")
     f.Glow:SetAlpha(0)
 
@@ -1591,14 +1592,15 @@ local function CreateArtifactBar()
     f.Pulse = f.Bar:CreateTexture(nil, "OVERLAY", nil, 2)
     f.Pulse:SetTexture(addon._dir .. "XP\\Main")
     f.Pulse:SetAllPoints(f.Bar)
-    f.Pulse:SetVertexColor(1.0, 0.75, 0.2, 1)
+    f.Pulse:SetVertexColor(1.0, 0.88, 0.36, 1)
     f.Pulse:SetBlendMode("ADD")
     f.Pulse:SetAlpha(0)
 
     f:SetScript("OnUpdate", function(self, elapsed)
         if not self._attention then return end
         self._pulseT = (self._pulseT or 0) + elapsed
-        self.Pulse:SetAlpha(0.18 + 0.3 * (0.5 + 0.5 * math.sin(self._pulseT * 4)))
+        -- Strong, clearly visible breathing while a trait point is unspent.
+        self.Pulse:SetAlpha(0.32 + 0.52 * (0.5 + 0.5 * math.sin(self._pulseT * 3)))
     end)
 
     f.Bar:SetScript("OnEnter", function(self)
@@ -1658,8 +1660,15 @@ UpdateArtifactBar = function()
     local xp, xpForNext, _, pointsAvailable, pointsSpent = GetArtifactXPInfo()
     if level < maxLevel or not xp or not xpForNext or xpForNext <= 0 then
         f:Hide()
+        if f._visible ~= false then
+            f._visible = false
+            -- The rep bar takes the XP slot again once this bar is gone.
+            if addon.ApplyActionBarPositions then addon.ApplyActionBarPositions() end
+        end
         return
     end
+    local becameVisible = f._visible ~= true
+    f._visible = true
 
     -- Level up: pulse the bar once.
     if pointsSpent and f._lastPointsSpent and pointsSpent > f._lastPointsSpent then
@@ -1689,6 +1698,11 @@ UpdateArtifactBar = function()
     local nextText = b and b(xpForNext) or tostring(xpForNext)
     f.Text:SetText(format("%s / %s (%d%%)", xpText, nextText, pct))
     f:Show()
+
+    -- Rep bar must leave the XP slot now that the artifact bar uses it.
+    if becameVisible and addon.ApplyActionBarPositions then
+        addon.ApplyActionBarPositions()
+    end
 end
 
 local function ApplyRetailUIExpRepBarStyling()
@@ -2304,6 +2318,17 @@ local function PositionActionBarsToContainers()
     PositionActionBarsToContainers_Initial()
 end
 
+-- True when the artifact power bar stands in for the XP bar (level cap plus a
+-- non-maxed equipped artifact). The rep bar must stay in its own slot then,
+-- otherwise it lands on top of the artifact bar.
+local function IsArtifactBarVisible()
+    local level = UnitLevel("player") or 0
+    local maxLevel = _G.MAX_PLAYER_LEVEL or 110
+    if level < maxLevel then return false end
+    local xp, xpForNext = GetArtifactXPInfo()
+    return xp ~= nil and xpForNext ~= nil and xpForNext > 0
+end
+
 local function ApplyActionBarPositions()
     -- CRITICAL: Don't touch secure frames during combat to avoid taint
     -- XP/Rep bars are custom frames and can be positioned any time
@@ -2400,7 +2425,8 @@ local function ApplyActionBarPositions()
             -- drop the rep bar to the XP bar's Y slot so it doesn't
             -- float above the action bar.
             local xpHiddenRepOverrideY = nil
-            if barData.name == "repbar" and not IsXpBarVisible() and IsWidgetAtDefaultPosition("repbar") then
+            if barData.name == "repbar" and not IsXpBarVisible()
+                and not IsArtifactBarVisible() and IsWidgetAtDefaultPosition("repbar") then
                 xpHiddenRepOverrideY = 7  -- XP bar's default Y position
             end
 
@@ -2417,6 +2443,14 @@ local function ApplyActionBarPositions()
                 barData.frame:SetPoint(default[1], UIParent, default[1], default[2], finalY + extraY)
             end
         end
+    end
+
+    -- The artifact bar uses the same anchor and offset as the XP bar.
+    if dfArtBar and dfArtBar:IsShown() and addon.ActionBarFrames.xpbar then
+        local xpCfg = GetXpRepConfig() or {}
+        dfArtBar:SetScale(xpCfg.expbar_scale or 1.0)
+        dfArtBar:ClearAllPoints()
+        dfArtBar:SetPoint("CENTER", addon.ActionBarFrames.xpbar, "CENTER", 0, 0)
     end
 end
 

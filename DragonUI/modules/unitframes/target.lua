@@ -537,10 +537,10 @@ local api = UF.TargetStyle.Create({
             -- the name plate and the bars, and a disc that wraps the portrait.
             -- It is drawn white, so it needs a red vertex color, like the
             -- retail flash which is tinted red by Blizzard.
-            local GLOW_ALPHA = 0.75
+            local GLOW_ALPHA = 0.7
             local BAND_COORDS = { 0, 248/512, 0, 113/256 }      -- name plate + bars
             local DISC_COORDS = { 239/512, 375/512, 0, 125/256 } -- portrait disc
-            local DISC_SIZE = 72
+            local DISC_SIZE = 64
 
             local function EnsureThreatGlow()
                 if TargetFrame.DragonUI_ThreatGlow then
@@ -584,7 +584,11 @@ local api = UF.TargetStyle.Create({
                 -- The straight part follows the name plate (so a two-line name
                 -- stays inside the glow) and ends at the power bar.
                 mirror:ClearAllPoints()
-                if nameBg and manaBar then
+                if nameBg and manaBar and portrait then
+                    mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", 0, 1)
+                    -- Stop at the portrait: the art continues into the disc.
+                    mirror:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMLEFT", -1, -1)
+                elseif nameBg and manaBar then
                     mirror:SetPoint("TOPLEFT", nameBg, "TOPLEFT", 0, 1)
                     mirror:SetPoint("BOTTOMRIGHT", manaBar, "BOTTOMRIGHT", -2, -2)
                 elseif portrait then

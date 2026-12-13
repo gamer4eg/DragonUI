@@ -67,36 +67,6 @@ local function GetExitProxy()
     return exitProxy
 end
 
--- Blizzard's panel leave button is a protected frame: addon scripts and hooks on
--- it never run, so a click there does nothing. This invisible secure macro
--- button sits over it and runs /leavevehicle on the real click.
-local exitCatcher = nil
-local function GetExitCatcher()
-    if exitCatcher then return exitCatcher end
-    exitCatcher = CreateFrame('Button', 'DragonUI_VehicleExitCatcher', UIParent, 'SecureActionButtonTemplate')
-    exitCatcher:SetSize(47, 50)
-    exitCatcher:SetAlpha(0)
-    exitCatcher:RegisterForClicks('AnyUp')
-    exitCatcher:SetAttribute('type', 'macro')
-    exitCatcher:SetAttribute('macrotext', EXIT_MACRO)
-    exitCatcher:SetScript('OnEnter', function(self)
-        GameTooltip_AddNewbieTip(self, LEAVE_VEHICLE, 1.0, 1.0, 1.0, nil)
-    end)
-    exitCatcher:SetScript('OnLeave', GameTooltip_Hide)
-    exitCatcher:Hide()
-    return exitCatcher
-end
-
--- Put the catcher exactly over the leave button of the vehicle panel.
-local function AttachExitCatcher(target)
-    if not target or not vehiclebar or InCombatLockdown() then return end
-    local catcher = GetExitCatcher()
-    catcher:SetParent(vehiclebar)
-    catcher:ClearAllPoints()
-    catcher:SetAllPoints(target)
-    catcher:SetFrameLevel(target:GetFrameLevel() + 5)
-    catcher:Show()
-end
 
 -- ============================================================================
 -- CONFIGURATION
@@ -316,6 +286,21 @@ local function GetVehicleExitWidgetConfig()
            and addon.db.profile.widgets.vehicleExit
 end
 
+local function IsVehicleArtStyle()
+    return config.additional and config.additional.vehicle and config.additional.vehicle.artstyle
+end
+
+-- True while the player is in a vehicle and the button was not moved by hand:
+-- then it takes Blizzard's place inside the vehicle panel.
+local function ShouldSnapToPanel()
+    if not IsVehicleArtStyle() or not vehiclebar then return false end
+    if not UnitHasVehicleUI('player') then return false end
+    if addon.IsWidgetAtDefaultPosition and not addon.IsWidgetAtDefaultPosition('vehicleExit') then
+        return false
+    end
+    return true
+end
+
 -- Helper: position vehicle exit button using widgets.vehicleExit config
 local function PositionVehicleExitButton()
     if not vehicleExitButton then return end
@@ -323,6 +308,8 @@ local function PositionVehicleExitButton()
     if InCombatLockdown() then return end
     local cfg = GetVehicleExitWidgetConfig()
     if not cfg or not cfg.anchor then return end
+    -- Inside the vehicle panel the button is placed by PositionVehicleLeaveButton.
+    if ShouldSnapToPanel() then return end
 
     -- Dual-bar offset (only when at default position)
     local extraY = 0
@@ -543,7 +530,6 @@ local function vehiclebar_power_setup()
             MainMenuBarVehicleLeaveButton:SetSize(47, 50)
             MainMenuBarVehicleLeaveButton:ClearAllPoints()
             MainMenuBarVehicleLeaveButton:SetPoint('BOTTOMRIGHT', -178, 14)
-            AttachExitCatcher(MainMenuBarVehicleLeaveButton)
         end
         return
     end
@@ -563,7 +549,7 @@ local function vehiclebar_power_setup()
         end)
         VehicleMenuBarLeaveButton.DragonUIClickHooked = true
     end
-    AttachExitCatcher(VehicleMenuBarLeaveButton)
+
 
     VehicleMenuBarHealthBar:SetParent(vehiclebar)
     VehicleMenuBarHealthBarOverlay:SetParent(VehicleMenuBarHealthBar)
@@ -702,16 +688,66 @@ local function VehicleButtonHasIcon(button)
     return icon and icon:IsShown()
 end
 
+-- Blizzard's leave button is a protected frame: clicks, scripts and hooks on it
+-- never reach addon code. Hide it and put our own secure macro button in the
+-- same place, drawn with the same art so it looks unchanged.
+local function SyncExitButtonWithBlizzard(leave)
+    if not leave or not vehicleExitButton or InCombatLockdown() then return end
+
+    leave:SetAlpha(0)
+
+    local normal = leave:GetNormalTexture()
+    if normal then
+        vehicleExitButton:SetNormalTexture(normal:GetTexture())
+        local a, b, c, d = normal:GetTexCoord()
+        vehicleExitButton:GetNormalTexture():SetTexCoord(a, b, c, d)
+        normal:Hide()
+    end
+    local pushed = leave:GetPushedTexture()
+    if pushed then
+        vehicleExitButton:SetPushedTexture(pushed:GetTexture())
+        local a, b, c, d = pushed:GetTexCoord()
+        vehicleExitButton:GetPushedTexture():SetTexCoord(a, b, c, d)
+        pushed:Hide()
+    end
+    local highlight = leave:GetHighlightTexture()
+    if highlight then
+        vehicleExitButton:SetHighlightTexture(highlight:GetTexture())
+        local a, b, c, d = highlight:GetTexCoord()
+        vehicleExitButton:GetHighlightTexture():SetTexCoord(a, b, c, d)
+        vehicleExitButton:GetHighlightTexture():SetBlendMode('ADD')
+        highlight:Hide()
+    end
+
+    local w, h = leave:GetWidth(), leave:GetHeight()
+    if w and w > 0 and h and h > 0 then
+        vehicleExitButton:SetSize(w, h)
+    end
+
+    -- Sit above the panel art so the click lands on our button. Its own
+    -- Dragonflight backing would stick out of the panel art, so hide it.
+    vehicleExitButton:SetFrameStrata('HIGH')
+    if vehicleExitButton.background then vehicleExitButton.background:Hide() end
+    if vehicleExitButton.shadow then vehicleExitButton.shadow:Hide() end
+
+    if ShouldSnapToPanel() then
+        vehicleExitButton:ClearAllPoints()
+        vehicleExitButton:SetPoint('TOPLEFT', leave, 'TOPLEFT', 0, 0)
+        if not vehicleExitButton:IsShown() then vehicleExitButton:Show() end
+    end
+end
+
 -- Place the leave button right after the last used action button, so it
 -- always sits next to the buttons instead of at a fixed art offset.
 local function PositionVehicleLeaveButton(lastButton)
-    if not (config.additional and config.additional.vehicle and config.additional.vehicle.artstyle) then
+    if not IsVehicleArtStyle() then
         return
     end
     local leave = _G.VehicleMenuBarLeaveButton or _G.MainMenuBarVehicleLeaveButton
     if not leave or not lastButton then return end
     leave:ClearAllPoints()
     leave:SetPoint('LEFT', lastButton, 'RIGHT', VEHICLE_BTN_GAP + 10, 4)
+    SyncExitButtonWithBlizzard(leave)
 end
 
 local function vehiclebutton_position()
@@ -1254,7 +1290,8 @@ local function ApplyVehicleSystem()
                 end
             ]])
             VehicleModule.stateDrivers.exitButtonVehicle = {frame = vehicleExitButton, state = 'vehicleshow'}
-            RegisterStateDriver(vehicleExitButton, 'vehicleshow', '[vehicleui] s2; [target=vehicle,exists] s1; s2')
+            -- Shown in vehicleui too: there it stands in Blizzard's leave button spot.
+            RegisterStateDriver(vehicleExitButton, 'vehicleshow', '[vehicleui] s1; [target=vehicle,exists] s1; s2')
         end
 
         -- Fallback event handler for edge cases where the 'vehicle' unit token

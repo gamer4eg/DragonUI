@@ -370,30 +370,15 @@ local function CreateVehicleExitButton()
     -- Position from widgets DB (independent, BOTTOM-anchored)
     PositionVehicleExitButton()
 
-    -- Textures. Blizzard's Vehicle exit art does not exist on every client
-    -- (it is missing on Tauri), so the arrow comes from our own art file.
-    vehicleExitButton:SetNormalTexture(addon._dir .. 'ActionBars\\mechanical2')
-    vehicleExitButton:GetNormalTexture():SetTexCoord(45/512, 84/512, 185/512, 224/512)
-    vehicleExitButton:SetPushedTexture(addon._dir .. 'ActionBars\\mechanical2')
-    vehicleExitButton:GetPushedTexture():SetTexCoord(2/512, 40/512, 185/512, 223/512)
-    vehicleExitButton:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight')
+    -- One 128px art file holds the whole button: action bar frame, dark plate
+    -- and the gold exit arrow. Blizzard's exit art is missing on this client,
+    -- and a cropped atlas looked blurry at this size.
+    local EXIT_ART = addon._dir .. 'ActionBars\\vehicleexit'
+    vehicleExitButton:SetNormalTexture(EXIT_ART)
+    vehicleExitButton:SetPushedTexture(EXIT_ART)
+    vehicleExitButton:GetPushedTexture():SetVertexColor(0.7, 0.7, 0.7)
+    vehicleExitButton:SetHighlightTexture(addon._dir .. 'UI\\buttonhilight-square')
     vehicleExitButton:GetHighlightTexture():SetBlendMode('ADD')
-
-    -- Solid backing, so the button is easy to see on any ground.
-    local bg = vehicleExitButton:CreateTexture(nil, 'BACKGROUND', nil, -1)
-    bg:SetPoint('TOPRIGHT', vehicleExitButton, 3, 3)
-    bg:SetPoint('BOTTOMLEFT', vehicleExitButton, -3, -3)
-    bg:SetColorTexture(0, 0, 0, 0.75)
-    vehicleExitButton.background = bg
-
-    -- Border shadow (Dragonflight style)
-    local shadow = vehicleExitButton:CreateTexture(nil, 'BACKGROUND', nil, -2)
-    shadow:SetPoint('TOPRIGHT', vehicleExitButton, 5, 5)
-    shadow:SetPoint('BOTTOMLEFT', vehicleExitButton, -5, -5)
-    if shadow.set_atlas then
-        shadow:set_atlas('ui-hud-actionbar-iconframe-flyoutbordershadow', true)
-    end
-    vehicleExitButton.shadow = shadow
 
     -- Scripts
     vehicleExitButton:RegisterForClicks('AnyUp')
@@ -713,11 +698,8 @@ local function SyncExitButtonWithBlizzard(leave)
         vehicleExitButton:SetSize(w, h)
     end
 
-    -- Sit above the panel art so the click lands on our button. The dark	plate
-    -- would stick out of the panel art, so hide it here.
+    -- Sit above the panel art so the click lands on our button.
     vehicleExitButton:SetFrameStrata('HIGH')
-    if vehicleExitButton.background then vehicleExitButton.background:Hide() end
-    if vehicleExitButton.shadow then vehicleExitButton.shadow:Hide() end
 
     if ShouldSnapToPanel() then
         vehicleExitButton:ClearAllPoints()

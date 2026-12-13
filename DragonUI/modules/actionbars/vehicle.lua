@@ -67,6 +67,37 @@ local function GetExitProxy()
     return exitProxy
 end
 
+-- Blizzard's panel leave button is a protected frame: addon scripts and hooks on
+-- it never run, so a click there does nothing. This invisible secure macro
+-- button sits over it and runs /leavevehicle on the real click.
+local exitCatcher = nil
+local function GetExitCatcher()
+    if exitCatcher then return exitCatcher end
+    exitCatcher = CreateFrame('Button', 'DragonUI_VehicleExitCatcher', UIParent, 'SecureActionButtonTemplate')
+    exitCatcher:SetSize(47, 50)
+    exitCatcher:SetAlpha(0)
+    exitCatcher:RegisterForClicks('AnyUp')
+    exitCatcher:SetAttribute('type', 'macro')
+    exitCatcher:SetAttribute('macrotext', EXIT_MACRO)
+    exitCatcher:SetScript('OnEnter', function(self)
+        GameTooltip_AddNewbieTip(self, LEAVE_VEHICLE, 1.0, 1.0, 1.0, nil)
+    end)
+    exitCatcher:SetScript('OnLeave', GameTooltip_Hide)
+    exitCatcher:Hide()
+    return exitCatcher
+end
+
+-- Put the catcher exactly over the leave button of the vehicle panel.
+local function AttachExitCatcher(target)
+    if not target or not vehiclebar or InCombatLockdown() then return end
+    local catcher = GetExitCatcher()
+    catcher:SetParent(vehiclebar)
+    catcher:ClearAllPoints()
+    catcher:SetAllPoints(target)
+    catcher:SetFrameLevel(target:GetFrameLevel() + 5)
+    catcher:Show()
+end
+
 -- ============================================================================
 -- CONFIGURATION
 -- ============================================================================
@@ -512,6 +543,7 @@ local function vehiclebar_power_setup()
             MainMenuBarVehicleLeaveButton:SetSize(47, 50)
             MainMenuBarVehicleLeaveButton:ClearAllPoints()
             MainMenuBarVehicleLeaveButton:SetPoint('BOTTOMRIGHT', -178, 14)
+            AttachExitCatcher(MainMenuBarVehicleLeaveButton)
         end
         return
     end
@@ -524,13 +556,14 @@ local function vehiclebar_power_setup()
     VehicleMenuBarLeaveButton:GetHighlightTexture():SetBlendMode('ADD')
 
     if not VehicleMenuBarLeaveButton.DragonUIClickHooked then
-        -- Our reparenting taints Blizzard's OnClick, so VehicleExit() from addon
-        -- code is refused. Route the click through the secure proxy instead.
+        -- Kept for the case where the hook does run; the catcher above is the
+        -- path that actually works on a protected Blizzard button.
         VehicleMenuBarLeaveButton:HookScript('OnClick', function()
             GetExitProxy():Click()
         end)
         VehicleMenuBarLeaveButton.DragonUIClickHooked = true
     end
+    AttachExitCatcher(VehicleMenuBarLeaveButton)
 
     VehicleMenuBarHealthBar:SetParent(vehiclebar)
     VehicleMenuBarHealthBarOverlay:SetParent(VehicleMenuBarHealthBar)

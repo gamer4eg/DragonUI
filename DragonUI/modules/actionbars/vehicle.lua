@@ -45,26 +45,17 @@ local vehicleBarBackground = nil
 local vehiclebar = nil
 local vehicleExitButton = nil
 
--- Leaving a vehicle is a protected action: a plain addon OnClick is refused, and
--- clicking Blizzard's leave button fails when that button is hidden (passenger
--- seat, druid travel form) or tainted by our reparenting. A secure macro button
--- runs /leavevehicle in secure code, which works for every vehicle type.
-local EXIT_MACRO = '/leavevehicle'
-local exitProxy = nil
-
--- Always-shown, invisible secure button. Blizzard's leave button is tainted by
--- our reparenting, so its click is routed here instead of calling VehicleExit().
-local function GetExitProxy()
-    if exitProxy then return exitProxy end
-    exitProxy = CreateFrame('Button', 'DragonUI_VehicleExitProxy', UIParent, 'SecureActionButtonTemplate')
-    exitProxy:SetSize(1, 1)
-    exitProxy:SetPoint('BOTTOMLEFT', UIParent, 'BOTTOMLEFT', -100, -100)
-    exitProxy:SetAlpha(0)
-    exitProxy:RegisterForClicks('AnyUp')
-    exitProxy:SetAttribute('type', 'macro')
-    exitProxy:SetAttribute('macrotext', EXIT_MACRO)
-    exitProxy:Show()
-    return exitProxy
+-- Leaving a vehicle: like Bartender4, a normal button whose OnClick calls
+-- VehicleExit(). The client allows this call from addon code (checked in game),
+-- and it works for a passenger seat too.
+local function VehicleExitButton_OnClick(self)
+    if UnitOnTaxi('player') then
+        TaxiRequestEarlyLanding()
+        return
+    end
+    if CanExitVehicle() then
+        VehicleExit()
+    end
 end
 
 
@@ -324,16 +315,42 @@ local function PositionVehicleExitButton()
     VehicleSlide_SetAnchor(vehicleExitButton, cfg.anchor, UIParent, cfg.anchor, cfg.posX, cfg.posY + extraY)
 end
 
-local function ConfigureVehicleExitClick()
-    if not vehicleExitButton or InCombatLockdown() then return end
+-- Show the button exactly when the player can leave (Bartender4 pattern).
+local function UpdateVehicleExitShown()
+    if not vehicleExitButton then return end
+    if CanExitVehicle() then
+        vehicleExitButton:SetAlpha(1)
+        vehicleExitButton:Show()
+    else
+        vehicleExitButton:Hide()
+    end
+end
 
-    -- Leaving a vehicle is a protected action: a plain addon OnClick is tainted
-    -- and silently refused. A secure macro runs /leavevehicle in secure code, so
-    -- it does not depend on Blizzard's leave button being shown or untainted.
-    vehicleExitButton:SetScript('OnClick', nil)
-    vehicleExitButton:SetAttribute('clickbutton', nil)
-    vehicleExitButton:SetAttribute('type', 'macro')
-    vehicleExitButton:SetAttribute('macrotext', EXIT_MACRO)
+local function CreateVehicleExitWatcher()
+    if VehicleModule.frames.exitWatcher then return end
+    local f = CreateFrame('Frame')
+    local events = {
+        'PLAYER_ENTERING_WORLD',
+        'UNIT_ENTERED_VEHICLE',
+        'UNIT_EXITED_VEHICLE',
+        'VEHICLE_UPDATE',
+        'UPDATE_BONUS_ACTIONBAR',
+        'UPDATE_MULTI_CAST_ACTIONBAR',
+        'PLAYER_REGEN_ENABLED',
+    }
+    for _, event in ipairs(events) do
+        f:RegisterEvent(event)
+    end
+    f.gap = 0
+    f:SetScript('OnEvent', function() f.gap = 1 end)
+    -- Poll as well: the vehicle state can change without an event we hear.
+    f:SetScript('OnUpdate', function(self, elapsed)
+        self.gap = self.gap + elapsed
+        if self.gap < 0.5 then return end
+        self.gap = 0
+        UpdateVehicleExitShown()
+    end)
+    VehicleModule.frames.exitWatcher = f
 end
 
 local function CreateVehicleExitButton()
@@ -342,34 +359,31 @@ local function CreateVehicleExitButton()
     vehicleExitButton = CreateFrame(
         'CheckButton',
         'DragonUI_VehicleExitButton',
-        UIParent,
-        'SecureActionButtonTemplate,SecureHandlerStateTemplate'
+        UIParent
     )
 
     local btnsize = config.additional.size or 30
     vehicleExitButton:SetSize(btnsize, btnsize)
+    -- Above the action bars: the button must be clickable where it stands.
+    vehicleExitButton:SetFrameStrata('HIGH')
 
     -- Position from widgets DB (independent, BOTTOM-anchored)
     PositionVehicleExitButton()
 
-    -- Textures
-    vehicleExitButton:SetNormalTexture('Interface\\Vehicles\\UI-Vehicles-Button-Exit-Up')
-    vehicleExitButton:GetNormalTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
-    vehicleExitButton:SetPushedTexture('Interface\\Vehicles\\UI-Vehicles-Button-Exit-Down')
-    vehicleExitButton:GetPushedTexture():SetTexCoord(0.140625, 0.859375, 0.140625, 0.859375)
-    vehicleExitButton:SetHighlightTexture('Interface\\Vehicles\\UI-Vehicles-Button-Highlight')
-    vehicleExitButton:GetHighlightTexture():SetTexCoord(0.130625, 0.879375, 0.130625, 0.879375)
+    -- Textures. Blizzard's Vehicle exit art does not exist on every client
+    -- (it is missing on Tauri), so the arrow comes from our own art file.
+    vehicleExitButton:SetNormalTexture(addon._dir .. 'ActionBars\\mechanical2')
+    vehicleExitButton:GetNormalTexture():SetTexCoord(45/512, 84/512, 185/512, 224/512)
+    vehicleExitButton:SetPushedTexture(addon._dir .. 'ActionBars\\mechanical2')
+    vehicleExitButton:GetPushedTexture():SetTexCoord(2/512, 40/512, 185/512, 223/512)
+    vehicleExitButton:SetHighlightTexture('Interface\\Buttons\\UI-Common-MouseHilight')
     vehicleExitButton:GetHighlightTexture():SetBlendMode('ADD')
 
-    -- Dragonflight-style background (matches action button styling)
+    -- Solid backing, so the button is easy to see on any ground.
     local bg = vehicleExitButton:CreateTexture(nil, 'BACKGROUND', nil, -1)
     bg:SetPoint('TOPRIGHT', vehicleExitButton, 3, 3)
     bg:SetPoint('BOTTOMLEFT', vehicleExitButton, -3, -3)
-    if bg.set_atlas then
-        bg:set_atlas('ui-hud-actionbar-iconframe-slot')
-    else
-        bg:SetColorTexture(0, 0, 0, 0.6)
-    end
+    bg:SetColorTexture(0, 0, 0, 0.75)
     vehicleExitButton.background = bg
 
     -- Border shadow (Dragonflight style)
@@ -387,7 +401,7 @@ local function CreateVehicleExitButton()
         GameTooltip_AddNewbieTip(self, LEAVE_VEHICLE, 1.0, 1.0, 1.0, nil)
     end)
     vehicleExitButton:SetScript('OnLeave', GameTooltip_Hide)
-    ConfigureVehicleExitClick()
+    vehicleExitButton:SetScript('OnClick', VehicleExitButton_OnClick)
     vehicleExitButton:SetScript('OnShow', function(self)
         self:SetChecked(false)
     end)
@@ -541,15 +555,6 @@ local function vehiclebar_power_setup()
     VehicleMenuBarLeaveButton:GetHighlightTexture():SetTexCoord(0.130625, 0.879375, 0.130625, 0.879375)
     VehicleMenuBarLeaveButton:GetHighlightTexture():SetBlendMode('ADD')
 
-    if not VehicleMenuBarLeaveButton.DragonUIClickHooked then
-        -- Kept for the case where the hook does run; the catcher above is the
-        -- path that actually works on a protected Blizzard button.
-        VehicleMenuBarLeaveButton:HookScript('OnClick', function()
-            GetExitProxy():Click()
-        end)
-        VehicleMenuBarLeaveButton.DragonUIClickHooked = true
-    end
-
 
     VehicleMenuBarHealthBar:SetParent(vehiclebar)
     VehicleMenuBarHealthBarOverlay:SetParent(VehicleMenuBarHealthBar)
@@ -694,38 +699,22 @@ end
 local function SyncExitButtonWithBlizzard(leave)
     if not leave or not vehicleExitButton or InCombatLockdown() then return end
 
-    leave:SetAlpha(0)
-
+    -- Blizzard's own art may be missing on this client, so keep our own arrow.
     local normal = leave:GetNormalTexture()
-    if normal then
-        vehicleExitButton:SetNormalTexture(normal:GetTexture())
-        local a, b, c, d = normal:GetTexCoord()
-        vehicleExitButton:GetNormalTexture():SetTexCoord(a, b, c, d)
-        normal:Hide()
-    end
+    if normal then normal:Hide() end
     local pushed = leave:GetPushedTexture()
-    if pushed then
-        vehicleExitButton:SetPushedTexture(pushed:GetTexture())
-        local a, b, c, d = pushed:GetTexCoord()
-        vehicleExitButton:GetPushedTexture():SetTexCoord(a, b, c, d)
-        pushed:Hide()
-    end
+    if pushed then pushed:Hide() end
     local highlight = leave:GetHighlightTexture()
-    if highlight then
-        vehicleExitButton:SetHighlightTexture(highlight:GetTexture())
-        local a, b, c, d = highlight:GetTexCoord()
-        vehicleExitButton:GetHighlightTexture():SetTexCoord(a, b, c, d)
-        vehicleExitButton:GetHighlightTexture():SetBlendMode('ADD')
-        highlight:Hide()
-    end
+    if highlight then highlight:Hide() end
+    leave:SetAlpha(0)
 
     local w, h = leave:GetWidth(), leave:GetHeight()
     if w and w > 0 and h and h > 0 then
         vehicleExitButton:SetSize(w, h)
     end
 
-    -- Sit above the panel art so the click lands on our button. Its own
-    -- Dragonflight backing would stick out of the panel art, so hide it.
+    -- Sit above the panel art so the click lands on our button. The dark	plate
+    -- would stick out of the panel art, so hide it here.
     vehicleExitButton:SetFrameStrata('HIGH')
     if vehicleExitButton.background then vehicleExitButton.background:Hide() end
     if vehicleExitButton.shadow then vehicleExitButton.shadow:Hide() end
@@ -1194,19 +1183,7 @@ local function ApplyVehicleSystem()
             if cfg and cfg.additional and cfg.additional.vehicle and not cfg.additional.vehicle.artstyle then
                 CreateVehicleExitButton()
                 if vehicleExitButton then
-                    vehicleExitButton:Show()
-                    -- Attributes on a secure button can't be set in combat:
-                    -- install the secure click once combat ends.
-                    if InCombatLockdown() and not VehicleModule.hooks.exitClickRegen then
-                        VehicleModule.hooks.exitClickRegen = true
-                        local regenFrame = CreateFrame('Frame')
-                        regenFrame:RegisterEvent('PLAYER_REGEN_ENABLED')
-                        regenFrame:SetScript('OnEvent', function(self)
-                            self:UnregisterEvent('PLAYER_REGEN_ENABLED')
-                            ConfigureVehicleExitClick()
-                        end)
-                        VehicleModule.frames.exitClickRegenFrame = regenFrame
-                    end
+                    UpdateVehicleExitShown()
                 end
             end
         end
@@ -1281,18 +1258,8 @@ local function ApplyVehicleSystem()
         -- vehicle types: EoE hover disks, multi-seat mounts, bonusbar:5 vehicles.
         -- Hidden when [vehicleui] is active because the art bar has its own leave button.
         -- Pretty_actionbar confirms [target=vehicle,...] works in 3.3.5a state drivers.
-        if vehicleExitButton then
-            vehicleExitButton:SetAttribute('_onstate-vehicleshow', [[
-                if newstate == 's1' then
-                    self:Show()
-                else
-                    self:Hide()
-                end
-            ]])
-            VehicleModule.stateDrivers.exitButtonVehicle = {frame = vehicleExitButton, state = 'vehicleshow'}
-            -- Shown in vehicleui too: there it stands in Blizzard's leave button spot.
-            RegisterStateDriver(vehicleExitButton, 'vehicleshow', '[vehicleui] s1; [target=vehicle,exists] s1; s2')
-        end
+        CreateVehicleExitWatcher()
+        UpdateVehicleExitShown()
 
         -- Fallback event handler for edge cases where the 'vehicle' unit token
         -- may not exist yet when UNIT_ENTERED_VEHICLE fires (race condition).
@@ -1373,24 +1340,11 @@ local function ApplyVehicleSystem()
         -- Main bar stays VISIBLE (it shows vehicle abilities via page switching).
         -- Secondary bars also stay VISIBLE (only hidden when artstyle=true).
 
-        -- Exit button visibility: SECURE STATE DRIVER with [target=vehicle,exists].
-        -- Covers ALL vehicle types: EoE hover disks, multi-seat mounts, bonusbar:5
-        -- vehicles. [target=vehicle,exists] checks UnitExists('vehicle') which is true
-        -- whenever the player occupies any vehicle seat.
-        -- Combat-safe: secure snippet Show()/Hide() execute in restricted env (MCP Ch.25).
-        -- Uses custom state 'vehicleshow' (NOT 'visibility') so mount-type vehicle
-        -- Show() calls from the event handler aren't blocked by C-level enforcement.
-        if vehicleExitButton then
-            vehicleExitButton:SetAttribute('_onstate-vehicleshow', [[
-                if newstate == 's1' then
-                    self:Show()
-                else
-                    self:Hide()
-                end
-            ]])
-            VehicleModule.stateDrivers.exitButtonVehicle = {frame = vehicleExitButton, state = 'vehicleshow'}
-            RegisterStateDriver(vehicleExitButton, 'vehicleshow', '[target=vehicle,exists] s1; s2')
-        end
+        -- Exit button visibility: a small watcher shows the button while
+        -- CanExitVehicle() is true, which covers hover disks, multi-seat mounts,
+        -- bonusbar vehicles and passenger seats.
+        CreateVehicleExitWatcher()
+        UpdateVehicleExitShown()
 
         -- Fallback event handler for edge cases where the 'vehicle' unit token
         -- may not exist yet when UNIT_ENTERED_VEHICLE fires (race condition).
@@ -1499,9 +1453,6 @@ local function RestoreVehicleSystem()
     end
     if vehiclebar then
         vehiclebar:SetAttribute('_onstate-vehicleupdate', nil)
-    end
-    if vehicleExitButton then
-        vehicleExitButton:SetAttribute('_onstate-vehicleshow', nil)
     end
 
     -- Clean up vehicle hider frame (secure state driver for secondary bars)

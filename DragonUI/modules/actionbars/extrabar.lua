@@ -11,6 +11,16 @@ local ClearCursor = ClearCursor;
 local UnitExists = UnitExists;
 local config = addon.config;
 
+-- В 7.3.5 глобальной GetSpellName нет: без подмены падают все поиски заклинаний
+-- в книге (SpellNameWithRank, FindSpellBookSlotByName, ResolveSpellRank).
+local GetSpellName = GetSpellName or function(index, bookType)
+    if type(index) ~= "number" then return nil end
+    if GetSpellBookItemName then
+        return GetSpellBookItemName(index, bookType or BOOKTYPE_SPELL)
+    end
+    return nil
+end
+
 -- ARIALN: RANGE_INDICATOR glyph (expressway lacks it); CJK/ruRU remapped in fonts.lua.
 local HOTKEY_FONT = addon.Fonts.ARIALN
 local LibKeyBound = LibStub("LibKeyBound-1.0", true) -- same short labels as keybinding.lua

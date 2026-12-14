@@ -40,20 +40,6 @@ addon.UFL_Saturate = Saturate;
 addon.UFL_Round = Round;
 
 -- ============================================================================
--- MIXIN UTILITY (from Mixin.lua)
--- ============================================================================
-
-function DragonUI_Mixin(object, ...)
-	for i = 1, select("#", ...) do
-		local mixin = select(i, ...);
-		for k, v in pairs(mixin) do
-			object[k] = v;
-		end
-	end
-	return object;
-end
-
--- ============================================================================
 -- GET SPELL POWER COST (from GetSpellPowerCost.lua)
 -- ============================================================================
 

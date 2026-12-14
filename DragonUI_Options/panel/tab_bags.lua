@@ -692,7 +692,18 @@ local function BuildBagsTab(scroll)
     -- Category tabs (canonical set names)
     local Equipment = SET_EQUIPMENT
     local Usable = SET_USABLE
-    local Weapon, Armor, _, Consumable, _, TradeGood, _, _, Recipe, Gem, Misc, Quest = GetAuctionItemClasses()
+    -- В 7.3.5 глобальной GetAuctionItemClasses нет: берём те же 12 названий
+    -- из строк клиента (так же сделано в bagster.lua).
+    local function AuctionClasses()
+        if GetAuctionItemClasses then return GetAuctionItemClasses() end
+        return ITEM_CLASS_WEAPON or "Weapon", ITEM_CLASS_ARMOR or "Armor",
+            ITEM_CLASS_CONTAINER or "Container", ITEM_CLASS_CONSUMABLE or "Consumable",
+            ITEM_CLASS_GLYPH or "Glyph", ITEM_CLASS_TRADEGOODS or "Trade Goods",
+            "Projectile", "Quiver", ITEM_CLASS_RECIPE or "Recipe",
+            ITEM_CLASS_GEM or "Gem", ITEM_CLASS_MISCELLANEOUS or "Miscellaneous",
+            ITEM_CLASS_QUESTITEM or "Quest"
+    end
+    local Weapon, Armor, _, Consumable, _, TradeGood, _, _, Recipe, Gem, Misc, Quest = AuctionClasses()
     local Devices = select(10, GetAuctionItemSubClasses(6))
 
     C:AddToggle(tabSection, {

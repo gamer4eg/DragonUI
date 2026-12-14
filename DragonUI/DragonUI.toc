@@ -1,7 +1,7 @@
 ## Interface: 70300
 ## Title: |cff1784d1DragonUI|r
 ## Notes: |cffcaf7faDragonflight-style UI for 7.3.5 Legion with mixed third-party licensing|r
-## Version: 4.0.3
+## Version: 4.0.4
 ## Author: PentSec, NeticSoul, Gemini (AI), Hydrogenn (сборка Gemini), Buffy (AI)
 ## SavedVariables: DragonUIDB
 ## OptionalDeps: Blizzard_TimeManager
@@ -34,4 +34,7 @@ libs\AbsorbsMonitor-1.0\AbsorbsMonitor-1.0.xml
 Locales\Load_Locales.xml
 
 DragonUI.xml
+
+# Extra Bar 1-12 key bindings (BINDING_NAME_* set in modules/actionbars/extrabar.lua)
+Bindings.xml
 

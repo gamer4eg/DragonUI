@@ -8,7 +8,7 @@ local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
 local MAX_SLOTS = MAX_GUILDBANK_SLOTS_PER_TAB or 98
 local MAX_TABS = MAX_GUILDBANK_TABS or 6
 
-local QUEST_ITEM_SEARCH = format("t:%s|%s", select(12, GetAuctionItemClasses()) or "Quest", "quest")
+local QUEST_ITEM_SEARCH = format("t:%s|%s", select(12, addon.BagsterAuctionClasses()) or "Quest", "quest")
 local LOG_TIME = GUILD_BANK_LOG_TIME or " |cff009999(%s)|r"
 
 -- ============================================================================

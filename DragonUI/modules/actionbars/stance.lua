@@ -420,7 +420,12 @@ local function stancebutton_updatestate()
                 cooldown:SetAlpha(0)
 			end
 			start, duration, enable = GetShapeshiftFormCooldown(index)
-            CooldownFrame_SetTimer(cooldown, start, duration, enable)
+            -- В 7.3.5 глобальной CooldownFrame_SetTimer нет: кулдаун ставится методом.
+            if CooldownFrame_SetTimer then
+                CooldownFrame_SetTimer(cooldown, start, duration, enable)
+            else
+                cooldown:SetCooldown(start or 0, duration or 0)
+            end
             if isActive then
                 button:SetChecked(1)
             else

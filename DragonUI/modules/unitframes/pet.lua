@@ -158,7 +158,8 @@ local function ConfigureCombatMode()
     texture:SetVertexColor(1.0, 0.0, 0.0, 1.0)  -- Initial color
     texture:SetBlendMode("ADD")
     texture:SetAlpha(0.8)  -- Fixed alpha
-    texture:SetDrawLayer("OVERLAY", 9)
+    -- В 7.3.5 подуровень ограничен -8..7: 9 давал "sublevel must be between -8 and 7".
+    texture:SetDrawLayer("OVERLAY", 6)
     texture:ClearAllPoints()
     texture:SetPoint('CENTER', PetFrame, 'CENTER', -7, -1)
     texture:SetSize(114, 47)
@@ -198,7 +199,8 @@ local function ConfigurePetThreatGlow()
     --  Visual configuration
     threatFlash:SetBlendMode("ADD")
     threatFlash:SetAlpha(0.7)
-    threatFlash:SetDrawLayer("OVERLAY", 10)
+    -- Предел подуровня — 7. Ставим выше текстуры режима боя (6), порядок сохранён.
+    threatFlash:SetDrawLayer("OVERLAY", 7)
     
     -- Position relative to pet frame
     threatFlash:ClearAllPoints()

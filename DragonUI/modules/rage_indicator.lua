@@ -205,7 +205,9 @@ local function RebuildButtonList()
         end
     end
 
-    for i = 1, VEHICLE_MAX_ACTIONBUTTONS do
+    -- В 7.3.5 глобальной VEHICLE_MAX_ACTIONBUTTONS нет: без подстраховки
+    -- "for" limit must be a number. У остальных модулей есть "or 6".
+    for i = 1, (VEHICLE_MAX_ACTIONBUTTONS or 6) do
         local button = _G["VehicleMenuBarActionButton" .. i]
         if button then
             list[#list + 1] = button

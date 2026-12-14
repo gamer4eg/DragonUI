@@ -987,7 +987,8 @@ local item_types, item_subtypes
 local function BuildSortOrder()
     item_types = {}
     item_subtypes = {}
-    for i, itype in ipairs({ GetAuctionItemClasses() }) do
+    -- В 7.3.5 глобальной GetAuctionItemClasses нет: список берём из bagster.lua.
+    for i, itype in ipairs({ addon.BagsterAuctionClasses() }) do
         item_types[itype] = i
         item_subtypes[itype] = {}
         for ii, istype in ipairs({ GetAuctionItemSubClasses(i) }) do
@@ -1066,8 +1067,8 @@ local function DefaultSorter(a, b)
     -- Sort by item type
     if (item_types[a_type] or 99) == (item_types[b_type] or 99) then
         if a_rarity == b_rarity then
-            local weaponType = select(1, GetAuctionItemClasses())
-            local armorType = select(2, GetAuctionItemClasses())
+            local weaponType = select(1, addon.BagsterAuctionClasses())
+            local armorType = select(2, addon.BagsterAuctionClasses())
             if a_type == armorType or a_type == weaponType then
                 local a_slot = EQUIP_SLOTS[a_equipLoc] or -1
                 local b_slot = EQUIP_SLOTS[b_equipLoc] or -1

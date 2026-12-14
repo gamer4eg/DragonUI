@@ -172,7 +172,8 @@ function UF.SmallFrame.Create(opts)
 
             frameElements.elite:SetSize(51, 51)
             frameElements.elite:SetPoint("CENTER", frames.portrait, "CENTER", -4, -2)
-            frameElements.elite:SetDrawLayer("OVERLAY", 11)
+            -- В 7.3.5 подуровень ограничен -8..7. Как у такой же рамки в boss.lua.
+            frameElements.elite:SetDrawLayer("OVERLAY", 6)
             frameElements.elite:Show()
             frameElements.elite:SetAlpha(1)
         else

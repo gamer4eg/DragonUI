@@ -437,7 +437,12 @@ do
     function ItemSlot:UpdateCooldown()
         if self:GetItem() and not self:IsCached() then
             local start, duration, enable = GetContainerItemCooldown(self:GetBag(), self:GetID())
-            CooldownFrame_SetTimer(self.cooldown, start or 0, duration or 0, enable or 0)
+            -- В 7.3.5 глобальной CooldownFrame_SetTimer нет: кулдаун ставится методом.
+            if CooldownFrame_SetTimer then
+                CooldownFrame_SetTimer(self.cooldown, start or 0, duration or 0, enable or 0)
+            else
+                self.cooldown:SetCooldown(start or 0, duration or 0)
+            end
             -- Match ContainerFrame_UpdateCooldown: gray while on CD with enable==0, else restore tint.
             if duration and duration > 0 and enable == 0 then
                 SetItemButtonTextureVertexColor(self, 0.4, 0.4, 0.4)
@@ -445,7 +450,11 @@ do
                 self:UpdateSlotColor()
             end
         else
-            CooldownFrame_SetTimer(self.cooldown, 0, 0, 0)
+            if CooldownFrame_SetTimer then
+                CooldownFrame_SetTimer(self.cooldown, 0, 0, 0)
+            else
+                self.cooldown:SetCooldown(0, 0)
+            end
             self:UpdateSlotColor()
         end
     end
@@ -558,7 +567,9 @@ do
         return ItemSlotInfo:GetItemInfo(self:GetPlayer(), self:GetBag(), self:GetID())
     end
 
-    local QUEST_ITEM_SEARCH = format("t:%s|%s", select(10, GetAuctionItemClasses()), "quest")
+    -- В 7.3.5 глобальной GetAuctionItemClasses нет: берём названия через bagster.lua.
+    -- Индекс 12 — предметы заданий (как в bagster_guild.lua).
+    local QUEST_ITEM_SEARCH = format("t:%s|%s", select(12, addon.BagsterAuctionClasses()), "quest")
     function ItemSlot:IsQuestItem()
         local itemLink = self:GetItem()
         if not itemLink then return false, false end

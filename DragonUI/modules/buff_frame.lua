@@ -413,15 +413,19 @@ local function ReplaceBlizzardFrame(frame)
         SetBuffsCollapsed(self.toggle)
     end)
 
+    -- В этом клиенте глобальной ConsolidatedBuffs нет (проверено: nil).
+    -- Остальные обращения в файле уже под такой же проверкой.
     local consolidatedBuffFrame = ConsolidatedBuffs
-    consolidatedBuffFrame:SetMovable(true)
-    consolidatedBuffFrame:SetUserPlaced(true)
-    original_CB_ClearAllPoints(consolidatedBuffFrame)
-    -- Anchor ConsolidatedBuffs at its natural TOPRIGHT of the buff area so that
-    -- the Blizzard anchor chain (ConsolidatedBuffs → TemporaryEnchantFrame →
-    -- TempEnchant1/2/3 → BuffButton1) flows correctly.  Use the original
-    -- methods since our override may already be active.
-    original_CB_SetPoint(consolidatedBuffFrame, "TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+    if consolidatedBuffFrame then
+        consolidatedBuffFrame:SetMovable(true)
+        consolidatedBuffFrame:SetUserPlaced(true)
+        original_CB_ClearAllPoints(consolidatedBuffFrame)
+        -- Anchor ConsolidatedBuffs at its natural TOPRIGHT of the buff area so that
+        -- the Blizzard anchor chain (ConsolidatedBuffs → TemporaryEnchantFrame →
+        -- TempEnchant1/2/3 → BuffButton1) flows correctly.  Use the original
+        -- methods since our override may already be active.
+        original_CB_SetPoint(consolidatedBuffFrame, "TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+    end
 end
 
 -- Show/hide toggle button based on condition and profile setting

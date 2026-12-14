@@ -387,8 +387,29 @@ local function GetSetDisplayName(name)
     return name
 end
 
--- Localize auction item classes
-L.Weapon, L.Armor, L.Container, L.Consumable, L.Glyph, L.TradeGood, _, _, L.Recipe, L.Gem, L.Misc, L.Quest = GetAuctionItemClasses()
+-- Localize auction item classes.
+-- В 7.3.5 глобальной GetAuctionItemClasses нет: берём те же 12 названий
+-- из строк клиента. Они совпадают с типом предмета из GetItemInfo.
+local function AuctionClasses()
+    if GetAuctionItemClasses then
+        return GetAuctionItemClasses()
+    end
+    return ITEM_CLASS_WEAPON or "Weapon",
+        ITEM_CLASS_ARMOR or "Armor",
+        ITEM_CLASS_CONTAINER or "Container",
+        ITEM_CLASS_CONSUMABLE or "Consumable",
+        ITEM_CLASS_GLYPH or "Glyph",
+        ITEM_CLASS_TRADEGOODS or "Trade Goods",
+        "Projectile",
+        "Quiver",
+        ITEM_CLASS_RECIPE or "Recipe",
+        ITEM_CLASS_GEM or "Gem",
+        ITEM_CLASS_MISCELLANEOUS or "Miscellaneous",
+        ITEM_CLASS_QUESTITEM or "Quest"
+end
+addon.BagsterAuctionClasses = AuctionClasses
+
+L.Weapon, L.Armor, L.Container, L.Consumable, L.Glyph, L.TradeGood, _, _, L.Recipe, L.Gem, L.Misc, L.Quest = AuctionClasses()
 L.Devices, L.Explosives = select(10, GetAuctionItemSubClasses(6))
 L.SimpleGem = select(8, GetAuctionItemSubClasses(7))
 

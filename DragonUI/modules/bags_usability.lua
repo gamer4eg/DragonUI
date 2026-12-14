@@ -147,7 +147,8 @@ local function IsWrongArmorOrShield(link)
         return not CLASS_SHIELD[classFile]
     end
     if not ARMOR_SLOTS[equipLoc] then return false end
-    if itemType ~= select(2, GetAuctionItemClasses()) then return false end
+    -- В 7.3.5 глобальной GetAuctionItemClasses нет: список берём из bagster.lua.
+    if itemType ~= select(2, addon.BagsterAuctionClasses()) then return false end
     if not CLASS_ARMOR[classFile] then return false end -- unknown class (CoA): defer to tooltip scan
 
     local key = (subType == subs.cloth and "cloth")
@@ -165,7 +166,7 @@ local function IsWrongWeapon(link)
     local name, _, _, _, _, itemType, subType, _, equipLoc = GetItemInfo(link)
     if not name or not subType or not equipLoc then return nil end
     if not WEAPON_SLOTS[equipLoc] then return false end
-    if itemType ~= select(1, GetAuctionItemClasses()) then return false end
+    if itemType ~= select(1, addon.BagsterAuctionClasses()) then return false end
 
     local key = GetWeaponKey(subType)
     if not key or key == "misc" or key == "fishing" then return false end

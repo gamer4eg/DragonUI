@@ -456,7 +456,12 @@ local function ApplyCooldown(cooldown, start, duration, enable)
         return
     end
     cooldown._ebStart, cooldown._ebDuration, cooldown._ebEnable = start, duration, enable
-    CooldownFrame_SetTimer(cooldown, start, duration, enable)
+    -- В 7.3.5 глобальной CooldownFrame_SetTimer нет: кулдаун ставится методом.
+    if CooldownFrame_SetTimer then
+        CooldownFrame_SetTimer(cooldown, start, duration, enable)
+    else
+        cooldown:SetCooldown(start, duration)
+    end
 end
 
 -- ============================================================================

@@ -22,6 +22,19 @@ local COMM_PREFIX = "LHC40"
 local playerGUID, playerName, playerLevel
 local playerHealModifier = 1
 local IS_BUILD30300 = tonumber((select(4, GetBuildInfo()))) >= 30300
+-- В 7.3.5 часть старых заклинаний удалена: GetSpellInfo возвращает nil,
+-- а таблицы ниже индексируются именем заклинания. Заглушка не совпадёт
+-- ни с одним настоящим именем, поэтому такая запись просто не используется.
+local function LHC_SpellName(id)
+	return GetSpellInfo(id) or ("spell:" .. tostring(id))
+end
+-- В 7.3.5 GetNumRaidMembers/GetNumPartyMembers удалены: считаем через IsInRaid/IsInGroup.
+local GetNumRaidMembers = GetNumRaidMembers or function()
+	return ( IsInRaid() and GetNumGroupMembers() ) or 0
+end
+local GetNumPartyMembers = GetNumPartyMembers or function()
+	return ( IsInGroup() and not IsInRaid() and GetNumGroupMembers() ) or 0
+end
 
 HealComm.callbacks = HealComm.callbacks or LibStub:GetLibrary("CallbackHandler-1.0"):New(HealComm)
 HealComm.spellData = HealComm.spellData or {}
@@ -141,6 +154,11 @@ end
 if( not HealComm.spellToID ) then
 	HealComm.spellToID = setmetatable({}, {
 		__index = function(tbl, index)
+			-- В 7.3.5 GetSpellName удалён: поиск по книге заклинаний не работает.
+			if( not GetSpellName or not GetSpellTabInfo or not GetNumSpellTabs ) then
+				rawset(tbl, index, false)
+				return false
+			end
 			-- Find the spell from the spell book and cache the results!
 			local offset, numSpells = select(3, GetSpellTabInfo(GetNumSpellTabs()))
 			for id=1, (offset + numSpells) do
@@ -596,18 +614,18 @@ local CalculateHealing, GetHealTargets, AuraHandler, CalculateHotHealing, ResetC
 if( playerClass == "DRUID" ) then
 	LoadClassData = function()
 		-- Rejuvenation
-		local Rejuvenation = GetSpellInfo(774)
+		local Rejuvenation = LHC_SpellName(774)
 		hotData[Rejuvenation] = {interval = 3,
 			levels = {4, 10, 16, 22, 28, 34, 40, 46, 52, 58, 60, 63, 69, 75, 80}, averages = {32, 56, 116, 180, 244, 304, 388, 488, 608, 756, 888, 932, 1060, 1192, 1690}}
 		-- Regrowth
-		local Regrowth = GetSpellInfo(8936)
+		local Regrowth = LHC_SpellName(8936)
 		hotData[Regrowth] = {interval = 3, ticks = 7, coeff = 1.316,
 			levels = {12, 18, 24, 30, 36, 42, 48, 54, 60, 65, 71, 77}, averages = {98, 175, 259, 343, 427, 546, 686, 861, 1064, 1274, 1792, 2345}}
 		-- Lifebloom
-		local Lifebloom = GetSpellInfo(33763)
+		local Lifebloom = LHC_SpellName(33763)
 		hotData[Lifebloom] = {interval = 1, ticks = 7, coeff = 0.66626, dhCoeff = 0.34324 * 0.8, levels = {64, 72, 80}, averages = {224, 287, 371}, bomb = {480, 616, 776}}
 		-- Wild Growth
-		local WildGrowth = GetSpellInfo(48438)
+		local WildGrowth = LHC_SpellName(48438)
 		hotData[WildGrowth] = {interval = 1, ticks = 7, coeff = 0.8056, levels = {60, 70, 75, 80}, averages = {686, 861, 1239, 1442}}
 		
 		-- Regrowth
@@ -616,42 +634,42 @@ if( playerClass == "DRUID" ) then
 			averages = {avg(84, 98), avg(164, 188), avg(240, 274), avg(318, 360), avg(405, 457), avg(511, 575), avg(646, 724), avg(809, 905), avg(1003, 1119), avg(1215, 1355), avg(1710, 1908), avg(2234, 2494)},
 			increase = {122, 155, 173, 180, 180, 178, 169, 156, 136, 115, 97, 23}}
 		-- Healing Touch
-		local HealingTouch = GetSpellInfo(5185)
+		local HealingTouch = LHC_SpellName(5185)
 		spellData[HealingTouch] = {
 			levels = {1, 8, 14, 20, 26, 32, 38, 44, 50, 56, 60, 62, 69, 74, 79},
 			averages = {avg(37, 51), avg(88, 112), avg(195, 243), avg(363, 445), avg(490, 594), avg(636, 766), avg(802, 960), avg(1199, 1427), avg(1299, 1539), avg(1620, 1912), avg(1944, 2294), avg(2026, 2392), avg(2321, 2739), avg(3223, 3805), avg(3750, 4428)}}
 		-- Nourish
-		local Nourish = GetSpellInfo(50464)
+		local Nourish = LHC_SpellName(50464)
 		spellData[Nourish] = {coeff = 0.358005, levels = {80}, averages = {avg(1883, 2187)}}
 		-- Tranquility
-		local Tranquility = GetSpellInfo(740)
+		local Tranquility = LHC_SpellName(740)
 		spellData[Tranquility] = {coeff = 1.144681, ticks = 4, levels = {30, 40, 50, 60, 70, 75, 80}, averages = {351, 515, 765, 1097, 1518, 2598, 3035}}
 	
 		-- Talent data, these are filled in later and modified on talent changes
 		-- Master Shapeshifter (Multi)
-		local MasterShapeshifter = GetSpellInfo(48411)
+		local MasterShapeshifter = LHC_SpellName(48411)
 		talentData[MasterShapeshifter] = {mod = 0.02, current = 0}
 		-- Gift of Nature (Add)
-		local GiftofNature = GetSpellInfo(17104)
+		local GiftofNature = LHC_SpellName(17104)
 		talentData[GiftofNature] = {mod = 0.02, current = 0}
 		-- Empowered Touch (Add, increases spell power HT/Nourish gains)
-		local EmpoweredTouch = GetSpellInfo(33879)
+		local EmpoweredTouch = LHC_SpellName(33879)
 		talentData[EmpoweredTouch] = {mod = 0.2, current = 0}
 		-- Empowered Rejuvenation (Multi, this ups both the direct heal and the hot)
-		local EmpoweredRejuv = GetSpellInfo(33886)
+		local EmpoweredRejuv = LHC_SpellName(33886)
 		talentData[EmpoweredRejuv] = {mod = 0.04, current = 0}
 		-- Genesis (Add)
-		local Genesis = GetSpellInfo(57810)
+		local Genesis = LHC_SpellName(57810)
 		talentData[Genesis] = {mod = 0.01, current = 0}
 		-- Improved Rejuvenation (Add)
-		local ImprovedRejuv = GetSpellInfo(17111)
+		local ImprovedRejuv = LHC_SpellName(17111)
 		talentData[ImprovedRejuv] = {mod = 0.05, current = 0}
 		-- Nature's Splendor (+3s Rejuv/+6s Regrowth/+2s Lifebloom)
-		local NaturesSplendor = GetSpellInfo(57865)
+		local NaturesSplendor = LHC_SpellName(57865)
 		talentData[NaturesSplendor] = {mod = 1, current = 0}
 		
-		local TreeofLife = GetSpellInfo(33891)
-		local Innervate = GetSpellInfo(29166)
+		local TreeofLife = LHC_SpellName(33891)
+		local Innervate = LHC_SpellName(29166)
 		
 		-- Set data
 		-- 2 piece, +6 seconds to Regrowth
@@ -922,18 +940,18 @@ end
 if( playerClass == "PALADIN" ) then
 	LoadClassData = function()
 		-- Hot data, this is just so it realizes that FoL can be a hot so it will call the calculator
-		--local FlashofLight = GetSpellInfo(19750)
+		--local FlashofLight = LHC_SpellName(19750)
 		--hotData[FlashofLight] = true
 		
 		-- Spell data
 		-- Holy Light
-		local HolyLight = GetSpellInfo(635)
+		local HolyLight = LHC_SpellName(635)
 		spellData[HolyLight] = {coeff = 2.5 / 3.5 * 1.25,
 			levels = {1, 6, 14, 22, 30, 38, 46, 54, 60, 62, 70, 75, 80},
 			averages = {avg(50, 60), avg(96, 116), avg(203, 239), avg(397, 455), avg(628, 708), avg(894, 998), avg(1209, 1349), avg(1595, 1777), avg(2034, 2266), avg(2232, 2486), avg(2818, 3138), avg(4199, 4677), avg(4888, 5444)},
 			increase = {63, 81, 112, 139, 155, 159, 156, 135, 116, 115, 70, 52, 0}}
 		-- Flash of Light
-		local FlashofLight = GetSpellInfo(19750)
+		local FlashofLight = LHC_SpellName(19750)
 		spellData[FlashofLight] = {coeff = 1.5 / 3.5 * 1.25,
 			levels = {20, 26, 34, 42, 50, 58, 66, 74, 79},
 			averages = {avg(81, 93), avg(124, 144), avg(189, 211), avg(256, 288), avg(346, 390), avg(445, 499), avg(588, 658), avg(682, 764), avg(785, 879)},
@@ -942,22 +960,22 @@ if( playerClass == "PALADIN" ) then
 		-- Talent data
 		-- Need to figure out a way of supporting +6% healing from imp devo aura, might not be able to
 		-- Healing Light (Add)
-		local HealingLight = GetSpellInfo(20237)
+		local HealingLight = LHC_SpellName(20237)
 		talentData[HealingLight] = {mod = 0.04, current = 0}
 		-- Divinity (Add)
-		local Divinity = GetSpellInfo(63646)
+		local Divinity = LHC_SpellName(63646)
 		talentData[Divinity] = {mod = 0.01, current = 0}
 		-- Touched by the Light (Add?)
-		local TouchedbytheLight = GetSpellInfo(53592)
+		local TouchedbytheLight = LHC_SpellName(53592)
 		talentData[TouchedbytheLight] = {mod = 0.10, current = 0}
 		-- 100% of your heal on someone within range of your beacon heals the beacon target too
-		local BeaconofLight = GetSpellInfo(53563)
+		local BeaconofLight = LHC_SpellName(53563)
 		-- 100% chance to crit
-		local DivineFavor = GetSpellInfo(20216)
+		local DivineFavor = LHC_SpellName(20216)
 		-- Seal of Light + Glyph = 5% healing
-		local SealofLight = GetSpellInfo(20165)
+		local SealofLight = LHC_SpellName(20165)
 		-- Divine Illumination, used in T10 holy
-		local DivineIllumination = GetSpellInfo(31842)
+		local DivineIllumination = LHC_SpellName(31842)
 		
 		local flashLibrams = {[42616] = 436, [42615] = 375, [42614] = 331, [42613] = 293, [42612] = 204, [28592] = 89, [25644] = 79, [23006] = 43, [23201] = 28}
 		local holyLibrams = {[45436] = 160, [40268] = 141, [28296] = 47}
@@ -1051,62 +1069,62 @@ end
 if( playerClass == "PRIEST" ) then
 	LoadClassData = function()
 		-- Hot data
-		local Renew = GetSpellInfo(139)
+		local Renew = LHC_SpellName(139)
 		hotData[Renew] = {coeff = 1, interval = 3, ticks = 5, levels = {8, 14, 20, 26, 32, 38, 44, 50, 56, 60, 65, 70, 75, 80}, averages = {45, 100, 175, 245, 315, 400, 510, 650, 810, 970, 1010, 1110, 1235, 1400}}
-		--local GlyphofPoH = GetSpellInfo(56161)
+		--local GlyphofPoH = LHC_SpellName(56161)
 		--hotData[GlyphofPoH] = {isMulti = true, interval = 3}
 		
 		-- Spell data
 		-- Greater Heal
-		local GreaterHeal = GetSpellInfo(2060)
+		local GreaterHeal = LHC_SpellName(2060)
 		spellData[GreaterHeal] = {coeff = 3 / 3.5, levels = {40, 46, 52, 58, 60, 63, 68, 73, 78}, increase = {204, 197, 184, 165, 162, 142, 111, 92, 30},
 			averages = {avg(899, 1013), avg(1149, 1289), avg(1437, 1609), avg(1798, 2006), avg(1966, 2194), avg(2074, 2410), avg(2394, 2784), avg(3395, 3945), avg(3950, 4590)}}
 		-- Prayer of Healing
-		local PrayerofHealing = GetSpellInfo(596)
+		local PrayerofHealing = LHC_SpellName(596)
 		spellData[PrayerofHealing] = {coeff = 0.2798, levels = {30, 40, 50, 60, 60, 68, 76}, increase = {65, 64, 60, 48, 50, 33, 18},
 			averages = {avg(301, 321), avg(444, 472), avg(657, 695), avg(939, 991), avg(997, 1053), avg(1246, 1316), avg(2091, 2209)}}
 		-- Flash Heal
-		local FlashHeal = GetSpellInfo(2061)
+		local FlashHeal = LHC_SpellName(2061)
 		spellData[FlashHeal] = {coeff = 1.5 / 3.5, levels = {20, 26, 32, 38, 44, 52, 58, 61, 67, 73, 79}, increase = {114, 118, 120, 117, 118, 111, 100, 89, 67, 56, 9},
 			averages = {avg(193, 237), avg(258, 314), avg(327, 393), avg(400, 478), avg(518, 616), avg(644, 764), avg(812, 958), avg(913, 1059), avg(1101, 1279), avg(1578, 1832), avg(1887, 2198)}}
 		-- Binding Heal
-		local BindingHeal = GetSpellInfo(32546)
+		local BindingHeal = LHC_SpellName(32546)
 		spellData[BindingHeal] = {coeff = 1.5 / 3.5, levels = {64, 72, 78}, averages = {avg(1042, 1338), avg(1619, 2081), avg(1952, 2508)}, increase = {30, 24, 7}}
 		-- Penance
-		local Penance = GetSpellInfo(53007)
+		local Penance = LHC_SpellName(53007)
 		spellData[Penance] = {coeff = 0.857, ticks = 3, levels = {60, 70, 75, 80}, averages = {avg(670, 756), avg(805, 909), avg(1278, 1442), avg(1484, 1676)}}
 		-- Heal
-		local Heal = GetSpellInfo(2054)
+		local Heal = LHC_SpellName(2054)
 		spellData[Heal] = {coeff = 3 / 3.5, levels = {16, 22, 28, 34}, averages = {avg(295, 341), avg(429, 491), avg(566, 642), avg(712, 804)}, increase = {153, 185, 208, 207}}
 		-- Lesser Heal
-		local LesserHeal = GetSpellInfo(2050)
+		local LesserHeal = LHC_SpellName(2050)
 		spellData[LesserHeal] = {levels = {1, 4, 10}, averages = {avg(46, 56), avg(71, 85), avg(135, 157)}, increase = {71, 83, 112}}
 					
 		-- Talent data
-		local Grace = GetSpellInfo(47517)
+		local Grace = LHC_SpellName(47517)
 		-- Spiritual Healing (Add)
-		local SpiritualHealing = GetSpellInfo(14898)
+		local SpiritualHealing = LHC_SpellName(14898)
 		talentData[SpiritualHealing] = {mod = 0.02, current = 0}
 		-- Empowered Healing (Add, also 0.04 for FH/BH)
-		local EmpoweredHealing = GetSpellInfo(33158)
+		local EmpoweredHealing = LHC_SpellName(33158)
 		talentData[EmpoweredHealing] = {mod = 0.08, current = 0}
 		-- Blessed Resilience (Add)
-		local BlessedResilience = GetSpellInfo(33142)
+		local BlessedResilience = LHC_SpellName(33142)
 		talentData[BlessedResilience] = {mod = 0.01, current = 0}
 		-- Focused Power (Add)
-		local FocusedPower = GetSpellInfo(33190)
+		local FocusedPower = LHC_SpellName(33190)
 		talentData[FocusedPower] = {mod = 0.02, current = 0}
 		-- Divine Providence (Add)
-		local DivineProvidence = GetSpellInfo(47567)
+		local DivineProvidence = LHC_SpellName(47567)
 		talentData[DivineProvidence] = {mod = 0.02, current = 0}
 		-- Improved Renew (Add)
-		local ImprovedRenew = GetSpellInfo(14908)
+		local ImprovedRenew = LHC_SpellName(14908)
 		talentData[ImprovedRenew] = {mod = 0.05, current = 0}
 		-- Empowered Renew (Multi, spell power)
-		local EmpoweredRenew = GetSpellInfo(63534)
+		local EmpoweredRenew = LHC_SpellName(63534)
 		talentData[EmpoweredRenew] = {mod = 0.05, current = 0}
 		-- Twin Disciplines (Add)
-		local TwinDisciplines = GetSpellInfo(47586)
+		local TwinDisciplines = LHC_SpellName(47586)
 		talentData[TwinDisciplines] = {mod = 0.01, current = 0}
 		
 		-- Keep track of who has grace on them
@@ -1249,40 +1267,40 @@ if( playerClass == "SHAMAN" ) then
 	LoadClassData = function()
 		-- Hot data
 		-- Riptide
-		local Riptide = GetSpellInfo(61295)
+		local Riptide = LHC_SpellName(61295)
 		hotData[Riptide] = {interval = 3, ticks = 5, coeff = 0.50, levels = {60, 70, 75, 80}, averages = {665, 885, 1435, 1670}}
 		-- Earthliving Weapon proc
-		local Earthliving = GetSpellInfo(52000)
+		local Earthliving = LHC_SpellName(52000)
 		hotData[Earthliving] = {interval = 3, ticks = 4, coeff = 0.80, levels = {30, 40, 50, 60, 70, 80}, averages = {116, 160, 220, 348, 456, 652}}
 		
 		-- Spell data
 		-- Chain Heal
-		local ChainHeal = GetSpellInfo(1064)
+		local ChainHeal = LHC_SpellName(1064)
 		spellData[ChainHeal] = {coeff = 2.5 / 3.5, levels = {40, 46, 54, 61, 68, 74, 80}, increase = {100, 95, 85, 72, 45, 22, 0},
 			averages = {avg(320, 368), avg(405, 465), avg(551, 629), avg(605, 691), avg(826, 942), avg(906, 1034), avg(1055, 1205)}}
 		-- Healing Wave
-		local HealingWave = GetSpellInfo(331)
+		local HealingWave = LHC_SpellName(331)
 		spellData[HealingWave] = {levels = {1, 6, 12, 18, 24, 32, 40, 48, 56, 60, 63, 70, 75, 80},
 			averages = {avg(34, 44), avg(64, 78), avg(129, 155), avg(268, 316), avg(376, 440), avg(536, 622), avg(740, 854), avg(1017, 1167), avg(1367, 1561), avg(1620, 1850), avg(1725, 1969), avg(2134, 2438), avg(2624, 2996), avg(3034, 3466)},
 			increase = {55, 74, 102, 142, 151, 158, 156, 150, 132, 110, 107, 71, 40, 0}}
 		-- Lesser Healing Wave
-		local LesserHealingWave = GetSpellInfo(8004)
+		local LesserHealingWave = LHC_SpellName(8004)
 		spellData[LesserHealingWave] = {coeff = 1.5 / 3.5, levels = {20, 28, 36, 44, 52, 60, 66, 72, 77}, increase = {102, 109, 110, 108, 100, 84, 58, 40, 18},
 			averages = {avg(162, 186), avg(247, 281), avg(337, 381), avg(458, 514), avg(631, 705), avg(832, 928), avg(1039, 1185), avg(1382, 1578), avg(1606, 1834)}}
 		
 		-- Talent data
-		local EarthShield = GetSpellInfo(49284)
+		local EarthShield = LHC_SpellName(49284)
 		-- Improved Chain Heal (Multi)
-		local ImpChainHeal = GetSpellInfo(30872)
+		local ImpChainHeal = LHC_SpellName(30872)
 		talentData[ImpChainHeal] = {mod = 0.10, current = 0}
 		-- Tidal Waves (Add, this is a buff)
-		local TidalWaves = GetSpellInfo(51566)
+		local TidalWaves = LHC_SpellName(51566)
 		talentData[TidalWaves] = {mod = 0.04, current = 0}
 		-- Healing Way (Multi, this goes from 8 -> 16 -> 25 so have to manually do the conversion)
-		local HealingWay = GetSpellInfo(29206)
+		local HealingWay = LHC_SpellName(29206)
 		talentData[HealingWay] = {mod = 0, current = 0}
 		-- Purification (Add)
-		local Purification = GetSpellInfo(16178)
+		local Purification = LHC_SpellName(16178)
 		talentData[Purification] = {mod = 0.02, current = 0}
 		
 		-- Set bonuses
@@ -1429,7 +1447,7 @@ if( playerClass == "SHAMAN" ) then
 end
 
 local function getName(spellID)
-	local name = GetSpellInfo(spellID)
+	local name = LHC_SpellName(spellID)
 	--[===[@debug@
 	if( not name ) then
 		print(string.format("%s-r%s: Failed to find spellID %d", major, minor, spellID))
@@ -1711,6 +1729,8 @@ function HealComm:GlyphsUpdated(id)
 	end
 	
 	-- Cache the new one if any
+	-- В 7.3.5 GetGlyphSocketInfo удалён: кеш глифов не нужен.
+	if( not GetGlyphSocketInfo ) then return end
 	local enabled, _, glyphID = GetGlyphSocketInfo(id)
 	if( enabled and glyphID ) then
 		glyphCache[glyphID] = true
@@ -1736,6 +1756,8 @@ end
 
 -- Cache player talent data for spells we need
 function HealComm:PLAYER_TALENT_UPDATE()
+	-- В 7.3.5 GetNumTalentTabs удалён: старые таланты не кешируем.
+	if( not GetNumTalentTabs or not GetNumTalents or not GetTalentInfo ) then return end
 	for tabIndex=1, GetNumTalentTabs() do
 		for i=1, GetNumTalents(tabIndex) do
 			local name, _, _, _, spent = GetTalentInfo(tabIndex, i)
@@ -1747,8 +1769,16 @@ function HealComm:PLAYER_TALENT_UPDATE()
 	end
 end
 
--- Save the currently equipped range weapon
-local RANGED_SLOT = GetInventorySlotInfo("RangedSlot")
+-- Save the currently equipped range weapon.
+-- В 7.3.5 слота RangedSlot нет: GetInventorySlotInfo на нём выдаёт ошибку
+-- "Invalid inventory slot", поэтому вызов под pcall.
+local RANGED_SLOT
+do
+	local ok, slot = pcall(GetInventorySlotInfo, "RangedSlot")
+	if ok then
+		RANGED_SLOT = slot
+	end
+end
 function HealComm:PLAYER_EQUIPMENT_CHANGED()
 	-- Caches set bonus info, as you can't reequip set bonus gear in combat no sense in checking it
 	if( not InCombatLockdown() ) then
@@ -1763,7 +1793,7 @@ function HealComm:PLAYER_EQUIPMENT_CHANGED()
 	end
 	
 	-- Check relic
-	local relic = GetInventoryItemLink("player", RANGED_SLOT)
+	local relic = RANGED_SLOT and GetInventoryItemLink("player", RANGED_SLOT) or nil
 	playerCurrentRelic = relic and tonumber(string.match(relic, "item:(%d+):")) or nil
 end
 
@@ -1805,7 +1835,7 @@ local function loadHealList(pending, amount, stack, endTime, ticksLeft, ...)
 end
 
 local function parseDirectHeal(casterGUID, spellID, amount, ...)
-	local spellName = GetSpellInfo(spellID)
+	local spellName = LHC_SpellName(spellID)
 	local unit = guidToUnit[casterGUID]
 	if( not unit or not spellName or not amount or select("#", ...) == 0 ) then return end
 
@@ -1830,7 +1860,7 @@ HealComm.parseDirectHeal = parseDirectHeal
 
 -- Channeled heal started
 local function parseChannelHeal(casterGUID, spellID, amount, totalTicks, ...)
-	local spellName = GetSpellInfo(spellID)
+	local spellName = LHC_SpellName(spellID)
 	local unit = guidToUnit[casterGUID]
 	if( not unit or not spellName or not totalTicks or not amount or select("#", ...) == 0 ) then return end
 
@@ -1943,7 +1973,7 @@ end
 
 -- Heal finished
 local function parseHealEnd(casterGUID, pending, checkField, spellID, interrupted, ...)
-	local spellName = GetSpellInfo(spellID)
+	local spellName = LHC_SpellName(spellID)
 	if( not spellName or not pendingHeals[casterGUID] ) then return end
 	
 	-- Hots use spell IDs while everything else uses spell names. Avoids naming conflicts for multi-purpose spells such as Lifebloom or Regrowth
@@ -2133,7 +2163,9 @@ end
 
 local COMBATLOG_OBJECT_AFFILIATION_MINE = COMBATLOG_OBJECT_AFFILIATION_MINE
 local CAN_HEAL = bit.bor(COMBATLOG_OBJECT_REACTION_FRIENDLY, COMBATLOG_OBJECT_REACTION_NEUTRAL)
-function HealComm:COMBAT_LOG_EVENT_UNFILTERED(timestamp, eventType, sourceGUID, sourceName, sourceFlags, destGUID, destName, destFlags, ...)
+-- В 7.3.5 у COMBAT_LOG_EVENT_UNFILTERED есть hideCaster и *RaidFlags: без них
+-- аргументы съезжают и в sourceFlags попадает имя (строка вместо числа).
+function HealComm:COMBAT_LOG_EVENT_UNFILTERED(timestamp, eventType, hideCaster, sourceGUID, sourceName, sourceFlags, sourceRaidFlags, destGUID, destName, destFlags, destRaidFlags, ...)
 	if( not eventRegistered[eventType] ) then return end
 	
 	-- Heal or hot ticked that the library is tracking
@@ -2680,19 +2712,22 @@ function HealComm:OnInitialize()
 	end
 	
 	-- Cache glyphs initially
-    for id=1, GetNumGlyphSockets() do
+    -- В 7.3.5 глифовых сокетов нет: GetNumGlyphSockets удалён.
+    if( GetNumGlyphSockets and GetGlyphSocketInfo ) then
+	for id=1, GetNumGlyphSockets() do
 		local enabled, _, glyphID = GetGlyphSocketInfo(id)
 		if( enabled and glyphID ) then
 			glyphCache[glyphID] = true
 			glyphCache[id] = glyphID
 		end
 	end
+    end
 	
 	self:PLAYER_EQUIPMENT_CHANGED()
 	
 	-- When first logging in talent data isn't available until at least PLAYER_ALIVE, so if we don't have data
 	-- will wait for that event otherwise will just cache it right now
-	if( GetNumTalentTabs() == 0 ) then
+	if( not GetNumTalentTabs or GetNumTalentTabs() == 0 ) then
 		self.eventFrame:RegisterEvent("PLAYER_ALIVE")
 	else
 		self:PLAYER_TALENT_UPDATE()

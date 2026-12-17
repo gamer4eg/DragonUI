@@ -162,6 +162,11 @@ local MicromenuAtlas = {
     ["UI-HUD-MicroMenu-Achievements-Mouseover"] = {0.000976562, 0.0634766, 0.330078, 0.490234},
     ["UI-HUD-MicroMenu-Achievements-Up"] = {0.000976562, 0.0634766, 0.494141, 0.654297},
 
+    ["UI-HUD-MicroMenu-AdventureGuide-Disabled"] = {0.000976562, 0.0634766, 0.658203, 0.818359},
+    ["UI-HUD-MicroMenu-AdventureGuide-Down"] = {0.000976562, 0.0634766, 0.822266, 0.982422},
+    ["UI-HUD-MicroMenu-AdventureGuide-Mouseover"] = {0.0654297, 0.12793, 0.00195312, 0.162109},
+    ["UI-HUD-MicroMenu-AdventureGuide-Up"] = {0.0654297, 0.12793, 0.166016, 0.326172},
+
     ["UI-HUD-MicroMenu-GameMenu-Disabled"] = {0.129883, 0.192383, 0.330078, 0.490234},
     ["UI-HUD-MicroMenu-GameMenu-Down"] = {0.129883, 0.192383, 0.494141, 0.654297},
     ["UI-HUD-MicroMenu-GameMenu-Mouseover"] = {0.129883, 0.192383, 0.658203, 0.818359},
@@ -470,7 +475,7 @@ local function GetAtlasKey(buttonName)
             guild = "UI-HUD-MicroMenu-GuildCommunities",
             lfd = "UI-HUD-MicroMenu-Groupfinder",
             collections = "UI-HUD-MicroMenu-Collections",
-            ej = "UI-HUD-MicroMenu-Questlog",
+            ej = "UI-HUD-MicroMenu-AdventureGuide",
             store = "UI-HUD-MicroMenu-Shop",
             pvp = nil,
             mainmenu = "UI-HUD-MicroMenu-GameMenu",
@@ -1072,20 +1077,45 @@ local function RestoreMicromenuSystem()
 end
 
 -- WeakAuras/PlayerModel init can invalidate MicroButtonPortrait; re-apply on Blizzard refresh.
+-- Blizzard's OverrideActionBar_OnShow calls UpdateMicroButtonsParent(OverrideActionBar),
+-- which moves micro buttons under the override bar. If that happens in combat, we cannot
+-- move them back immediately; do it after combat so the menu does not vanish with the bar.
+local microButtonsRepairPending = false
+
+local function ReattachMicroButtons()
+    if not IsModuleEnabled() or not _G.pUiMicroMenu then return end
+    local menu = _G.pUiMicroMenu
+    for i = 1, #MICRO_BUTTONS do
+        local btn = MICRO_BUTTONS[i]
+        if btn then
+            if btn:GetParent() ~= menu then
+                pcall(btn.SetParent, btn, menu)
+            end
+            pcall(btn.Show, btn)
+        end
+    end
+    if addon.RefreshMicromenuPosition then pcall(addon.RefreshMicromenuPosition) end
+end
+
+local microButtonsRepairFrame = CreateFrame("Frame")
+microButtonsRepairFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+microButtonsRepairFrame:SetScript("OnEvent", function()
+    if microButtonsRepairPending and not InCombatLockdown() then
+        microButtonsRepairPending = false
+        ReattachMicroButtons()
+    end
+end)
+
 if UpdateMicroButtons then
     local umbGuard = false
     if _G.MoveMicroButtons then
         hooksecurefunc("MoveMicroButtons", function()
-            if IsModuleEnabled() and _G.pUiMicroMenu and not InCombatLockdown() then
-                for i = 1, #MICRO_BUTTONS do
-                    local btn = MICRO_BUTTONS[i]
-                    if btn and btn:GetParent() ~= _G.pUiMicroMenu then
-                        btn:SetParent(_G.pUiMicroMenu)
-                        btn:Show()
-                    end
-                end
-                if addon.RefreshMicromenuPosition then pcall(addon.RefreshMicromenuPosition) end
+            if not IsModuleEnabled() or not _G.pUiMicroMenu then return end
+            if InCombatLockdown() then
+                microButtonsRepairPending = true
+                return
             end
+            ReattachMicroButtons()
         end)
     end
     hooksecurefunc("UpdateMicroButtons", function()
@@ -1098,18 +1128,11 @@ if UpdateMicroButtons then
             _G.GuildMicroButton._RestoreDragonUIArt()
         end
         UpdateCharacterPortraitVisibility()
-        if IsModuleEnabled() and _G.pUiMicroMenu and not InCombatLockdown() then
-            for i = 1, #MICRO_BUTTONS do
-                local btn = MICRO_BUTTONS[i]
-                if btn then
-                    if btn:GetParent() ~= _G.pUiMicroMenu then
-                        btn:SetParent(_G.pUiMicroMenu)
-                    end
-                    btn:Show()
-                end
-            end
-            if addon.RefreshMicromenuPosition then
-                pcall(addon.RefreshMicromenuPosition)
+        if IsModuleEnabled() and _G.pUiMicroMenu then
+            if InCombatLockdown() then
+                microButtonsRepairPending = true
+            else
+                ReattachMicroButtons()
             end
         end
         umbGuard = false
@@ -2223,7 +2246,7 @@ local function setupMicroButtons(xOffset)
                     button.DragonUIHover:Hide()
                 end
 
-                local grayName = ({ guild = "socials", ej = "questlog", store = "mainmenu" })[name] or name
+                local grayName = ({ guild = "socials", ej = "adventureguide", store = "mainmenu" })[name] or name
                 if normalTexture then
                     pcall(normalTexture.set_atlas, normalTexture, 'ui-hud-micromenu-' .. grayName .. '-up-2x')
                 end
